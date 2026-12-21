@@ -1,8 +1,30 @@
 # Aletheia.WebServer
 
 Stand-alone, read-only JSON API to navigate the Aletheia context tree from a
-web or mobile client. It opens its own BerkeleyDB database (BerkeleyDB JE allows
-a single writer process per environment) and serves `/api/v1` with Ktor.
+web or mobile client, served with Ktor at `/api/v1`, plus a web client at `/`.
+
+## The database
+
+The server never writes: it reads a BerkeleyDB database that another process
+on the same machine (the GUI, a P2P node…) may keep open read-write. BerkeleyDB
+JE allows one writer process and any number of read-only ones, but a read-only
+environment only sees the database as it was when opened. So the server:
+
+- opens it read-only, on demand, with the first request;
+- at most every `refresh_interval` seconds (default 5), compares the last log
+  file's name, size and date with those seen when opening; if they changed,
+  new requests wait for the ones in progress, and it is closed and reopened.
+  However fast the database changes, that is at most one reopening per
+  interval, and only while there are requests;
+- closes it after `idle_timeout` seconds without requests (default 600), since
+  an open reader keeps the writer's cleaner from deleting old log files.
+
+Within a process only one environment can be open on a directory, so a
+reopening cannot overlap with the old one: requests wait meanwhile (tens of
+milliseconds to about a second, depending on the database and on how much the
+writer has logged since its last checkpoint). Aletheia commits without syncing
+(`COMMIT_NO_SYNC`), so the writer's changes reach the files, and the server,
+when BerkeleyDB flushes its log buffer: usually within seconds.
 
 ## Build and run
 
@@ -19,7 +41,7 @@ by Buildship and not versioned. Eclipse has no maintained Kotlin support, so
 for editing the Kotlin sources IntelliJ IDEA works better.
 
 ```sh
-./gradlew test                 # integration tests over a temporary database
+./gradlew test                 # tests over temporary databases (one with a writer process)
 ./gradlew installDist          # build/install/aletheia-webserver/
 cp aletheia.webserver.properties.sample aletheia.webserver.properties   # and edit it
 build/install/aletheia-webserver/bin/aletheia-webserver [aletheia.webserver.properties]

@@ -26,7 +26,11 @@ import java.util.UUID
 private val logger = LoggerFactory.getLogger("aletheia.webserver.Api")
 
 /** Installs the plugins, the `/api/v1` routes and the web client (static files at `/`). */
-fun Application.aletheiaApi(service: NavigationService, corsOrigins: List<String> = emptyList()) {
+fun Application.aletheiaApi(persistence: PersistenceSource, corsOrigins: List<String> = emptyList()) {
+    /** Runs a navigation request on a worker thread, with the database open meanwhile. */
+    suspend fun <T> nav(block: NavigationService.() -> T): T =
+        withContext(Dispatchers.IO) { persistence.use { NavigationService(it).block() } }
+
     install(DefaultHeaders)
     install(CallLogging)
     install(ContentNegotiation) {
@@ -49,6 +53,10 @@ fun Application.aletheiaApi(service: NavigationService, corsOrigins: List<String
         exception<BadRequestException> { call, e ->
             call.respond(HttpStatusCode.BadRequest, ErrorDto("bad_request", e.message))
         }
+        exception<DatabaseUnavailableException> { call, e ->
+            logger.error(e.message, e)
+            call.respond(HttpStatusCode.ServiceUnavailable, ErrorDto("database_unavailable", e.message))
+        }
         exception<Throwable> { call, e ->
             logger.error("Unhandled error on ${call.request.local.uri}", e)
             call.respond(HttpStatusCode.InternalServerError, ErrorDto("internal_error", null))
@@ -60,48 +68,45 @@ fun Application.aletheiaApi(service: NavigationService, corsOrigins: List<String
         route("/api/v1") {
             get("/roots") {
                 val (prefix, offset, limit) = call.listParams()
-                call.respond(io { service.roots(prefix, offset, limit) })
+                call.respond(nav { roots(prefix, offset, limit) })
             }
             get("/contexts/{uuid}/children") {
                 val uuid = call.uuidParam()
                 val (prefix, offset, limit) = call.listParams()
-                call.respond(io { service.children(uuid, prefix, offset, limit) })
+                call.respond(nav { children(uuid, prefix, offset, limit) })
             }
             get("/contexts/{uuid}/resolve") {
                 val uuid = call.uuidParam()
                 val id = call.request.queryParameters["id"] ?: throw BadRequestException("Missing parameter 'id'")
-                call.respond(io { service.resolve(uuid, id) })
+                call.respond(nav { resolve(uuid, id) })
             }
             get("/statements/{uuid}") {
                 val uuid = call.uuidParam()
-                call.respond(io { service.statement(uuid) })
+                call.respond(nav { statement(uuid) })
             }
             get("/statements/{uuid}/path") {
                 val uuid = call.uuidParam()
-                call.respond(io { service.path(uuid) })
+                call.respond(nav { path(uuid) })
             }
             // The context tree rendered as the desktop GUI's ContextJTree does.
             route("/tree") {
                 get("/roots") {
                     val (prefix, offset, limit) = call.listParams()
-                    call.respond(io { service.treeRoots(prefix, offset, limit) })
+                    call.respond(nav { treeRoots(prefix, offset, limit) })
                 }
                 get("/contexts/{uuid}/children") {
                     val uuid = call.uuidParam()
                     val (prefix, offset, limit) = call.listParams()
-                    call.respond(io { service.treeChildren(uuid, prefix, offset, limit) })
+                    call.respond(nav { treeChildren(uuid, prefix, offset, limit) })
                 }
                 get("/statements/{uuid}/path") {
                     val uuid = call.uuidParam()
-                    call.respond(io { service.treePath(uuid) })
+                    call.respond(nav { treePath(uuid) })
                 }
             }
         }
     }
 }
-
-/** The service blocks on BerkeleyDB: keep it off the request threads. */
-private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
 private fun ApplicationCall.uuidParam(): UUID {
     val s = parameters["uuid"]!!

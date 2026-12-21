@@ -1,13 +1,21 @@
 # Aletheia stand-alone navigation web server.
 # Copy to aletheia.webserver.properties and adjust.
 
-# BerkeleyDB environment directory. The server should own it: BerkeleyDB JE
-# allows a single writer process per environment.
-aletheia.webserver.dbfile_name=/path/to/aletheiadb_webserver
-aletheia.webserver.read_only=true
-aletheia.webserver.allow_create=false
-aletheia.webserver.allow_upgrade=false
+# BerkeleyDB environment directory. The server only reads it: it opens it
+# read-only, on demand, and reopens it when it changes, so another process
+# (e.g. the GUI or a P2P node) may keep it open read-write meanwhile. That
+# process must run on the same machine (BerkeleyDB JE locks its files).
+aletheia.webserver.dbfile_name=/path/to/aletheiadb
 aletheia.webserver.cache_percent=50
+
+# Minimum seconds between checks for changes in the database (decimals allowed).
+# Each change found means closing and reopening the database, so this bounds
+# that cost however fast the database changes.
+aletheia.webserver.refresh_interval=5
+
+# Seconds without requests after which the database is closed (0: never).
+# An open reader keeps the writer from deleting old log files.
+aletheia.webserver.idle_timeout=600
 
 # Where to listen. Keep it on localhost unless it sits behind an authenticating reverse proxy.
 aletheia.webserver.host=127.0.0.1

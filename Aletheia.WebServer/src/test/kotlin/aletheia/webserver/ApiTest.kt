@@ -83,7 +83,7 @@ class ApiTest {
     }
 
     private fun api(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { aletheiaApi(NavigationService(pm)) }
+        application { aletheiaApi(FixedPersistence(pm)) }
         block()
     }
 
