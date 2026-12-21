@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Logging configuration for the stand-alone web server. Override with -Dlog4j.configurationFile=... -->
+<Configuration shutdownHook="disable">
+  <Appenders>
+    <Console name="STDERR" target="SYSTEM_ERR">
+      <PatternLayout pattern="%d{ISO8601}{UTC} %d{zzz}{UTC} [%t] %-5p %c - %m%n"/>
+    </Console>
+  </Appenders>
+  <Loggers>
+    <Logger name="aletheia" level="info"/>
+    <Logger name="io.netty" level="warn"/>
+    <Logger name="io.ktor" level="info"/>
+    <Root level="info">
+      <AppenderRef ref="STDERR"/>
+    </Root>
+  </Loggers>
+</Configuration>

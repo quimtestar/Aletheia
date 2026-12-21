@@ -1,0 +1,17 @@
+# Aletheia stand-alone navigation web server.
+# Copy to aletheia.webserver.properties and adjust.
+
+# BerkeleyDB environment directory. The server should own it: BerkeleyDB JE
+# allows a single writer process per environment.
+aletheia.webserver.dbfile_name=/path/to/aletheiadb_webserver
+aletheia.webserver.read_only=true
+aletheia.webserver.allow_create=false
+aletheia.webserver.allow_upgrade=false
+aletheia.webserver.cache_percent=50
+
+# Where to listen. Keep it on localhost unless it sits behind an authenticating reverse proxy.
+aletheia.webserver.host=127.0.0.1
+aletheia.webserver.port=8080
+
+# Comma-separated origins allowed by CORS (for a web client served elsewhere). Empty: no CORS.
+aletheia.webserver.cors_origins=
