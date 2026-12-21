@@ -15,6 +15,8 @@
 #   ALETHEIA_DEPLOY_SERVICE  systemd service to restart (default: aletheia-webserver)
 #   ALETHEIA_DEPLOY_CHECK    URL to check after restarting, e.g.
 #                            https://host/aletheia/api/v1/client        optional
+#   ALETHEIA_DEPLOY_CHECK_TIMEOUT  seconds to wait for it to answer, while the
+#                            server starts (default: 120)
 #
 # On the target, once:
 #   - the installation directory writable by the SSH user;
@@ -46,6 +48,7 @@ host="${ALETHEIA_DEPLOY_HOST:?Set ALETHEIA_DEPLOY_HOST (in deploy.env or the env
 dir="${ALETHEIA_DEPLOY_DIR:?Set ALETHEIA_DEPLOY_DIR (in deploy.env or the environment)}"
 service="${ALETHEIA_DEPLOY_SERVICE:-aletheia-webserver}"
 check="${ALETHEIA_DEPLOY_CHECK:-}"
+check_timeout="${ALETHEIA_DEPLOY_CHECK_TIMEOUT:-120}"
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
@@ -76,15 +79,23 @@ ssh "$host" "sudo -n systemctl restart $(printf '%q' "$service")" || {
 }
 
 if [[ -n "$check" ]]; then
-  step "Checking $check"
-  for _ in $(seq 30); do
-    if curl -fsS --max-time 5 -o /dev/null "$check"; then
-      echo "OK"
+  # Until the server has started, the proxy in front of it answers 502.
+  step "Waiting for $check (up to $check_timeout s)"
+  start=$SECONDS
+  status=""
+  while (( SECONDS - start < check_timeout )); do
+    status="$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' "$check" 2>/dev/null || true)"
+    if [[ "$status" == 2* ]]; then
+      echo "OK, answering after $(( SECONDS - start )) s"
       exit 0
     fi
-    sleep 1
+    printf '.'
+    sleep 2
   done
-  echo "No answer from $check after 30 s; see: ssh $host journalctl -u $service -n 50" >&2
+  echo
+  echo "No answer from $check after $check_timeout s (last status: ${status:-none})." >&2
+  echo "The service's latest log:" >&2
+  ssh "$host" "journalctl -u $(printf '%q' "$service") -n 30 --no-pager" >&2 || true
   exit 1
 fi
 
