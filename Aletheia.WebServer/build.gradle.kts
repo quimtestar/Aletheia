@@ -175,8 +175,9 @@ tasks.test {
 }
 
 // The web client uses the desktop GUI's fonts (DejaVu, free license), served
-// from web/fonts/. Copied from Aletheia.GUI.Fonts at build time; when absent
-// (e.g. running from Eclipse), the page falls back to locally installed ones.
+// from web/fonts/, and its logo, from web/icons/. Copied from Aletheia.GUI.Fonts
+// and Aletheia.GUI at build time; when absent (e.g. running from Eclipse), the
+// page falls back to locally installed fonts and goes without an icon.
 val guiFontsDir = file("../Aletheia.GUI.Fonts/src/dejavu-fonts-ttf")
 tasks.processResources {
     from(guiFontsDir) {
@@ -184,5 +185,14 @@ tasks.processResources {
             "ttf/DejaVuSansMono-BoldOblique.ttf", "ttf/DejaVuSans.ttf", "LICENSE")
         eachFile { path = "web/fonts/" + name }
         includeEmptyDirs = false
+    }
+    // The page icon: the GUI's window icon (Aletheia.GUI's IconManager), and its SVG source.
+    from(file("../Aletheia.GUI/src/aletheia/gui/icons")) {
+        include("aletheia_plain_*.png")
+        into("web/icons")
+    }
+    from(file("../Aletheia.GUI/svg")) {
+        include("aletheia_plain.svg")
+        into("web/icons")
     }
 }

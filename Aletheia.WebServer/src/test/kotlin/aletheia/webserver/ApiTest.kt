@@ -276,9 +276,9 @@ class ApiTest {
     }
 
     @Test
-    fun servesTheGuiFonts() = api {
-        val response = client.get("/fonts/DejaVuSansMono.ttf")
-        assertEquals(HttpStatusCode.OK, response.status)
+    fun servesTheGuiFontsAndLogo() = api {
+        for (path in listOf("/fonts/DejaVuSansMono.ttf", "/icons/aletheia_plain.svg", "/icons/aletheia_plain_32.png"))
+            assertEquals(HttpStatusCode.OK, client.get(path).status, path)
     }
 
     @Test
