@@ -173,3 +173,16 @@ tasks.named<JavaExec>("run") {
 tasks.test {
     useJUnitPlatform()
 }
+
+// The web client uses the desktop GUI's fonts (DejaVu, free license), served
+// from web/fonts/. Copied from Aletheia.GUI.Fonts at build time; when absent
+// (e.g. running from Eclipse), the page falls back to locally installed ones.
+val guiFontsDir = file("../Aletheia.GUI.Fonts/src/dejavu-fonts-ttf")
+tasks.processResources {
+    from(guiFontsDir) {
+        include("ttf/DejaVuSansMono.ttf", "ttf/DejaVuSansMono-Bold.ttf", "ttf/DejaVuSansMono-Oblique.ttf",
+            "ttf/DejaVuSansMono-BoldOblique.ttf", "ttf/DejaVuSans.ttf", "LICENSE")
+        eachFile { path = "web/fonts/" + name }
+        includeEmptyDirs = false
+    }
+}

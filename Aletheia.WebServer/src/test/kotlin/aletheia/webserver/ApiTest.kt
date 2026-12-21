@@ -180,6 +180,107 @@ class ApiTest {
         }
     }
 
+    private suspend fun ApplicationTestBuilder.getJsonArray(url: String): JsonArray {
+        val response = client.get(url)
+        val body = response.bodyAsText()
+        assertEquals(HttpStatusCode.OK, response.status, body)
+        return Json.parseToJsonElement(body).jsonArray
+    }
+
+    private fun JsonArray.text() = joinToString("") { it.jsonObject.str("t")!! }
+
+    /** The rows of a tree page as the GUI would show them (collapsed). */
+    private fun JsonObject.rows(): List<String> = this["items"]!!.jsonArray.map {
+        val o = it.jsonObject
+        when (o.str("type")) {
+            "group" -> o["collapsed"]!!.jsonArray.text()
+            else -> o["spans"]!!.jsonArray.text()
+        }
+    }
+
+    @Test
+    fun treeRowsAreRenderedLikeTheGui() = api {
+        // An unidentified statement shows its variable's hex reference instead of a name.
+        val hexRef = getJson("/api/v1/statements/$unidentified")["summary"]!!.jsonObject.str("hexRef")
+        assertEquals(listOf("\u2713    Test: <\u03a4 \u2192 \u03a4> [Context] [Root]"), getJson("/api/v1/tree/roots").rows())
+        assertEquals(
+            listOf(
+                "\u2713    A: \u03a4 [Assumption:0]",
+                "?    Bar.z: A [Context]",
+                "    \u2192Foo",
+                "?    $hexRef: A [Context]",
+                "\u22a2 \u03a4 [A]",
+            ),
+            getJson("/api/v1/tree/contexts/$root/children").rows(),
+        )
+        assertEquals(listOf("?    Foo.x: A [Context]", "?    Foo.y: A [Context]"),
+            getJson("/api/v1/tree/contexts/$root/children?prefix=Foo").rows())
+    }
+
+    @Test
+    fun treeRowsCarryStylesAndReferences() = api {
+        val items = getJson("/api/v1/tree/contexts/$root/children")["items"]!!.jsonArray.map { it.jsonObject }
+        val a = getJson("/api/v1/contexts/$root/resolve?id=A").str("uuid")
+        // Bar.z : A, a reference to the (proven) assumption.
+        val barZ = items[1]["spans"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("b q", barZ[0].str("c"))
+        assertEquals(listOf("Bar.z"), barZ.filter { it.str("c") == "id" }.map { it.str("t") })
+        val ref = barZ.single { it["r"] != null }
+        assertEquals(a, ref.str("r"))
+        assertEquals("ref p", ref.str("c"))
+        // The group, expanded.
+        val group = items[2]
+        assertEquals("Foo", group.str("prefix"))
+        assertEquals("    \u21b3Foo", group["expanded"]!!.jsonArray.text())
+        // The consequent closes the list; its solvers are in italics.
+        assertEquals("consequent", items.last().str("type"))
+        assertEquals("ref p i", items.last()["spans"]!!.jsonArray.map { it.jsonObject }.single { it["r"] != null }.str("c"))
+    }
+
+    @Test
+    fun treeConsequentComesOnlyOnTheLastPage() = api {
+        val first = getJson("/api/v1/tree/contexts/$root/children?limit=2")
+        assertEquals(2, first["items"]!!.jsonArray.size)
+        assertTrue(first["hasMore"]!!.jsonPrimitive.boolean)
+        val last = getJson("/api/v1/tree/contexts/$root/children?offset=2&limit=2")
+        assertEquals(listOf("group", "statement", "consequent"),
+            last["items"]!!.jsonArray.map { it.jsonObject.str("type") })
+    }
+
+    @Test
+    fun treePathLeadsToAStatementRow() = api {
+        val inner = getJson("/api/v1/contexts/$fooX/resolve?id=Inner").str("uuid")
+        val steps = getJsonArray("/api/v1/tree/statements/$inner/path").map { it.jsonObject }
+        assertEquals(
+            listOf("s:$root", "g:Foo", "s:$fooX", "s:$inner"),
+            steps.map { st -> st.str("group")?.let { "g:$it" } ?: "s:${st.str("statement")}" },
+        )
+    }
+
+    @Test
+    fun termRenderingMatchesTermToString() {
+        // <@0:Τ; @1:@0 → @1>: a parameter whose type is an earlier parameter.
+        val p0 = ParameterVariableTerm(TauTerm.instance)
+        val p1 = ParameterVariableTerm(p0)
+        val term = FunctionTerm(p0, FunctionTerm(p1, p1))
+        pm.beginTransaction().use { tx ->
+            val rootCtx = pm.getStatement(tx, root) as RootContext
+            val ctx = rootCtx.openSubContext(tx, term)
+            val names = rootCtx.variableToIdentifier(tx)
+            val spans = TreeRenderer(pm, tx).statement(ctx, names)
+            val text = spans.joinToString("") { it.t }
+            // The GUI draws Τ and → where the text form says Tau and ->.
+            val expected = term.toString(names).replace("Tau", "\u03a4").replace("->", "\u2192")
+            assertTrue(text.contains(": $expected ["), "'$text' should show '$expected'")
+        }
+    }
+
+    @Test
+    fun servesTheGuiFonts() = api {
+        val response = client.get("/fonts/DejaVuSansMono.ttf")
+        assertEquals(HttpStatusCode.OK, response.status)
+    }
+
     @Test
     fun errors() = api {
         assertEquals("not_found", getJson("/api/v1/statements/${UUID.randomUUID()}", HttpStatusCode.NotFound).str("error"))

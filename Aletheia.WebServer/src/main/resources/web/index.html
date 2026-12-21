@@ -7,18 +7,9 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Aletheia</h1>
-    <span class="subtitle">context tree</span>
-  </header>
-  <main>
-    <nav id="tree" aria-label="Context tree">
-      <ul class="tree" id="roots" role="tree"></ul>
-    </nav>
-    <section id="detail" aria-live="polite">
-      <p class="hint">Select a statement to see its details.</p>
-    </section>
-  </main>
+  <div id="tree" class="tree" role="tree" tabindex="0" aria-label="Context tree">
+    <ul id="roots" role="group"></ul>
+  </div>
   <script src="app.js"></script>
 </body>
 </html>

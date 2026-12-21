@@ -69,6 +69,46 @@ sealed interface Node {
     data class GroupNode(val prefix: String) : Node
 }
 
+/**
+ * A piece of a tree row as the desktop GUI draws it: text [t], style classes
+ * [c] (see [TreeRenderer]) and, for references, the uuid [r] of the statement
+ * referred to (absent if it could not be found).
+ */
+@Serializable
+data class Span(val t: String, val c: String? = null, val r: String? = null)
+
+/** A row of the context tree, as `ContextJTree` shows it (`/api/v1/tree`). */
+@Serializable
+sealed interface TreeNode {
+    /** A statement; contexts can be expanded (their children end with a [Consequent]). */
+    @Serializable
+    @SerialName("statement")
+    data class StatementRow(val uuid: String, val context: Boolean, val spans: List<Span>) : TreeNode
+
+    /**
+     * A namespace group: list its contents passing [prefix] as `?prefix=`.
+     * [statement] is the statement named after the group, if any, which the
+     * collapsed row stands for.
+     */
+    @Serializable
+    @SerialName("group")
+    data class GroupRow(
+        val prefix: String,
+        val statement: String?,
+        val collapsed: List<Span>,
+        val expanded: List<Span>,
+    ) : TreeNode
+
+    /** A context's consequent and solvers, its last child. */
+    @Serializable
+    @SerialName("consequent")
+    data class ConsequentRow(val context: String, val spans: List<Span>) : TreeNode
+}
+
+/** A step of the way down the tree to a statement: a group or a statement row. */
+@Serializable
+data class TreeStep(val group: String? = null, val statement: String? = null)
+
 @Serializable
 data class Page<T>(val items: List<T>, val offset: Int, val hasMore: Boolean)
 

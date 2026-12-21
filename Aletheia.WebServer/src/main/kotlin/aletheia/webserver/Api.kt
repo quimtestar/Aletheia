@@ -80,6 +80,22 @@ fun Application.aletheiaApi(service: NavigationService, corsOrigins: List<String
                 val uuid = call.uuidParam()
                 call.respond(io { service.path(uuid) })
             }
+            // The context tree rendered as the desktop GUI's ContextJTree does.
+            route("/tree") {
+                get("/roots") {
+                    val (prefix, offset, limit) = call.listParams()
+                    call.respond(io { service.treeRoots(prefix, offset, limit) })
+                }
+                get("/contexts/{uuid}/children") {
+                    val uuid = call.uuidParam()
+                    val (prefix, offset, limit) = call.listParams()
+                    call.respond(io { service.treeChildren(uuid, prefix, offset, limit) })
+                }
+                get("/statements/{uuid}/path") {
+                    val uuid = call.uuidParam()
+                    call.respond(io { service.treePath(uuid) })
+                }
+            }
         }
     }
 }

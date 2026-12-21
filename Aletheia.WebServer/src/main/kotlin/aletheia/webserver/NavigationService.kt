@@ -5,6 +5,7 @@ import aletheia.gui.contextjtree.sorter.ContextSorter
 import aletheia.gui.contextjtree.sorter.GroupSorter
 import aletheia.gui.contextjtree.sorter.RootGroupSorter
 import aletheia.gui.contextjtree.sorter.Sorter
+import aletheia.gui.contextjtree.sorter.SorterDependencyFilter
 import aletheia.gui.contextjtree.sorter.StatementSorter
 import aletheia.model.authority.StatementAuthority
 import aletheia.model.identifier.Identifier
@@ -68,6 +69,50 @@ class NavigationService(private val persistenceManager: PersistenceManager) {
         val st = context.identifierToStatement(tx)[parseIdentifier(identifier)]
             ?: throw NotFoundException("Identifier '$identifier' not found in context $contextUuid")
         summary(tx, st, st.parentVariableToIdentifier(tx))
+    }
+
+    // --- The context tree as the desktop GUI shows it ----------------------
+
+    /** The top level of the tree: the root contexts, grouped. */
+    fun treeRoots(prefix: String?, offset: Int, limit: Int): Page<TreeNode> = read { tx ->
+        treePage(tx, RootGroupSorter(persistenceManager), null, prefix, offset, limit) { st ->
+            st.parentVariableToIdentifier(tx)
+        }
+    }
+
+    /**
+     * A context's rows (or a group's in it, with [prefix]). The last page of a
+     * context's own level ends with its consequent row, beyond [limit].
+     */
+    fun treeChildren(contextUuid: UUID, prefix: String?, offset: Int, limit: Int): Page<TreeNode> = read { tx ->
+        val context = persistenceManager.getStatement(tx, contextUuid) as? Context
+            ?: throw NotFoundException("No context with uuid $contextUuid")
+        val names = context.variableToIdentifier(tx)
+        treePage(tx, contextGroupSorter(tx, context), context, prefix, offset, limit) { names }
+    }
+
+    /** The rows to expand, from the top level, to reach a statement's row (which is the last step). */
+    fun treePath(uuid: UUID): List<TreeStep> = read { tx ->
+        val statement = getStatement(tx, uuid)
+        val path = statement.statementPath(tx)
+        val steps = ArrayList<TreeStep>()
+        var level: GroupSorter<*> = RootGroupSorter(persistenceManager)
+        for ((i, st) in path.withIndex()) {
+            val sorter = level.getByStatementDeep(tx, st)
+                ?: throw NotFoundException("Statement ${st.uuid} not reachable in the tree")
+            val groups = ArrayList<String>()
+            var group: GroupSorter<*>? = sorter.group
+            while (group != null && group != level) {
+                groups += group.prefix.qualifiedName()
+                group = group.group
+            }
+            groups.asReversed().forEach { steps += TreeStep(group = it) }
+            steps += TreeStep(statement = st.uuid.toString())
+            if (i < path.size - 1)
+                level = (sorter as? ContextSorter ?: throw NotFoundException("Statement ${st.uuid} is not a context"))
+                    .makeContextGroupSorter()
+        }
+        steps
     }
 
     // ---------------------------------------------------------------------
@@ -151,6 +196,65 @@ class NavigationService(private val persistenceManager: PersistenceManager) {
         } finally {
             iterator.close()
         }
+        return Page(items, offset, hasMore)
+    }
+
+    private fun findGroup(tx: Transaction, top: GroupSorter<*>, prefix: String?): GroupSorter<*> =
+        if (prefix == null) top else {
+            when (val found = top.findByPrefix(tx, parseIdentifier(prefix))) {
+                is GroupSorter<*> -> found
+                else -> throw NotFoundException("No group with prefix '$prefix'")
+            }
+        }
+
+    /**
+     * One level of the tree in the GUI's order: the group's sorters passed
+     * through [SorterDependencyFilter], as `GroupSorterContextJTreeNode` does.
+     */
+    private fun treePage(
+        tx: Transaction,
+        top: GroupSorter<*>,
+        context: Context?,
+        prefix: String?,
+        offset: Int,
+        limit: Int,
+        namesFor: (Statement) -> Map<IdentifiableVariableTerm, Identifier>,
+    ): Page<TreeNode> {
+        if (offset < 0) throw BadRequestException("offset must be >= 0")
+        if (limit !in 1..MAX_LIMIT) throw BadRequestException("limit must be in 1..$MAX_LIMIT")
+        val group = findGroup(tx, top, prefix)
+        val buffered = ArrayList<Sorter>()
+        val iterator = group.iterable(tx).iterator()
+        try {
+            while (iterator.hasNext()) buffered += iterator.next()
+        } finally {
+            iterator.close()
+        }
+        val sorters = SorterDependencyFilter(buffered, tx).toList()
+        val renderer = TreeRenderer(persistenceManager, tx)
+        val end = minOf(sorters.size, offset.toLong().plus(limit).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+        val items = ArrayList<TreeNode>()
+        for (i in offset until end) {
+            items += when (val sorter = sorters[i]) {
+                is GroupSorter<*> -> {
+                    val st = sorter.getStatement(tx)
+                    TreeNode.GroupRow(
+                        prefix = sorter.prefix.qualifiedName(),
+                        statement = st?.uuid?.toString(),
+                        collapsed = renderer.groupCollapsed(sorter, st, st?.let(namesFor)),
+                        expanded = renderer.groupExpanded(sorter),
+                    )
+                }
+                is StatementSorter -> {
+                    val st = sorter.getStatement(tx) ?: continue // deleted meanwhile
+                    TreeNode.StatementRow(st.uuid.toString(), st is Context, renderer.statement(st, namesFor(st)))
+                }
+                else -> error("Unexpected sorter ${sorter.javaClass}")
+            }
+        }
+        val hasMore = end < sorters.size
+        if (!hasMore && context != null && prefix == null)
+            items += TreeNode.ConsequentRow(context.uuid.toString(), renderer.consequent(context))
         return Page(items, offset, hasMore)
     }
 
