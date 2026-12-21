@@ -164,4 +164,7 @@ body {
 
 .grp.arrow { cursor: pointer; }
 
+/* Requests taking a while (see busyStart in app.js). */
+html.busy, html.busy * { cursor: wait !important; }
+
 .tree .error { color: var(--question); padding-left: 4px; }

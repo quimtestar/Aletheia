@@ -9,7 +9,35 @@ const PAGE = 200;
 const treeEl = document.getElementById("tree");
 const rootsEl = document.getElementById("roots");
 
+// While requests take a while (loading a group of rows, revealing a
+// statement…), the mouse pointer shows the wait cursor. Short ones don't, to
+// avoid flicker.
+const BUSY_DELAY_MS = 150;
+let pending = 0;
+let busyTimer = null;
+
+function busyStart() {
+  if (pending++ === 0)
+    busyTimer = setTimeout(() => document.documentElement.classList.add("busy"), BUSY_DELAY_MS);
+}
+
+function busyEnd() {
+  if (--pending === 0) {
+    clearTimeout(busyTimer);
+    document.documentElement.classList.remove("busy");
+  }
+}
+
 async function api(path) {
+  busyStart();
+  try {
+    return await fetchJson(path);
+  } finally {
+    busyEnd();
+  }
+}
+
+async function fetchJson(path) {
   const response = await fetch(`${API}/${path}`, { headers: { Accept: "application/json" } });
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;
@@ -134,6 +162,7 @@ async function fill(ul, level) {
   // A blank row meanwhile, like the GUI's EmptyContextJTreeNode.
   const placeholder = el("li", { class: "empty" }, el("div", { class: "row" }));
   ul.replaceChildren(placeholder);
+  busyStart(); // one wait for all the pages
   try {
     let offset = 0;
     for (;;) {
@@ -146,6 +175,8 @@ async function fill(ul, level) {
   } catch (e) {
     placeholder.replaceChildren(el("div", { class: "row error" }, `\u2715 ${e.message}`));
     throw e;
+  } finally {
+    busyEnd();
   }
 }
 
@@ -216,6 +247,15 @@ function visibleNodes() {
 let revealCount = 0;
 
 async function reveal(uuid) {
+  busyStart(); // one wait for the whole way down
+  try {
+    await revealSteps(uuid);
+  } finally {
+    busyEnd();
+  }
+}
+
+async function revealSteps(uuid) {
   const mine = ++revealCount;
   let steps;
   try {
