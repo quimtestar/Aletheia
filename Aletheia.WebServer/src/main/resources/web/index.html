@@ -8,12 +8,25 @@
   <link rel="icon" type="image/png" sizes="16x16" href="icons/aletheia_plain_16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/aletheia_plain_32.png">
   <link rel="icon" type="image/png" sizes="64x64" href="icons/aletheia_plain_64.png">
-  <link rel="apple-touch-icon" href="icons/aletheia_plain_128.png">
+  <link rel="apple-touch-icon" href="icons/aletheia_plain_192.png">
+  <!-- Installable as an app (PWA): own icon, full screen. -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#202020">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Aletheia">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <form id="search" role="search" hidden>
+    <input id="search-input" type="search" placeholder="Search by name" aria-label="Search by name"
+      autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <ul id="search-results" role="listbox" hidden></ul>
+  </form>
   <div id="panes">
     <div id="tree" class="tree pane" role="tree" tabindex="0" aria-label="Context tree">
+      <nav class="crumbs" hidden aria-label="Entered node"></nav>
       <ul role="group"></ul>
     </div>
     <div id="divider" role="separator" aria-label="Move to resize the panes" hidden>
@@ -21,6 +34,7 @@
       <button id="to-second" type="button" title="Collapse or restore" aria-label="Towards the catalog"></button>
     </div>
     <div id="catalog" class="tree pane" role="tree" tabindex="0" aria-label="Catalog" hidden>
+      <nav class="crumbs" hidden aria-label="Entered node"></nav>
       <ul role="group"></ul>
     </div>
   </div>

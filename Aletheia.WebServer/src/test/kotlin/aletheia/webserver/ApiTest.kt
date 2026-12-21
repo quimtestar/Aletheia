@@ -306,6 +306,25 @@ class ApiTest {
     }
 
     @Test
+    fun searchByName() = api {
+        suspend fun names(q: String, limit: Int = 50) =
+            getJsonArray("/api/v1/tree/contexts/$root/search?q=${q}&limit=$limit").map { it.jsonObject.str("name") }
+        // Ignoring case; names starting with the query, then segments, then the rest.
+        assertEquals(listOf("A", "Bar.z"), names("a"))
+        assertEquals(listOf("Foo.x", "Foo.y"), names("FOO"))
+        assertEquals(listOf("Foo.x"), names("x"))
+        assertEquals(listOf("Foo.x"), names("foo", limit = 1))
+        assertEquals(emptyList(), names("nothing"))
+        assertEquals(emptyList(), names("%20"))
+        // The names visible from a nested context include its ancestors'.
+        assertEquals(listOf("Inner"), getJsonArray("/api/v1/tree/contexts/$fooX/search?q=inn").map { it.jsonObject.str("name") })
+        // Each hit drawn as a catalog row, with the whole name.
+        val hit = getJsonArray("/api/v1/tree/contexts/$root/search?q=foo.x")[0].jsonObject
+        assertEquals("? Foo.x: A", hit["spans"]!!.jsonArray.joinToString("") { it.jsonObject.str("t")!! })
+        assertEquals(getJson("/api/v1/contexts/$root/resolve?id=Foo.x").str("uuid"), hit.str("statement"))
+    }
+
+    @Test
     fun clientConfiguration() = testApplication {
         application { aletheiaApi(FixedPersistence(pm), clientConfig = ClientConfig(catalogContext = root.toString())) }
         val body = Json.parseToJsonElement(client.get("/api/v1/client").bodyAsText()).jsonObject

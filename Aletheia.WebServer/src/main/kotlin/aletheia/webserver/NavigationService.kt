@@ -22,7 +22,10 @@ import aletheia.model.term.IdentifiableVariableTerm
 import aletheia.model.term.Term
 import aletheia.persistence.PersistenceManager
 import aletheia.persistence.Transaction
+import java.util.Collections
 import java.util.UUID
+import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
 
 class NotFoundException(message: String) : RuntimeException(message)
 class BadRequestException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)
@@ -37,6 +40,15 @@ class NavigationService(private val persistenceManager: PersistenceManager) {
     companion object {
         const val DEFAULT_LIMIT = 50
         const val MAX_LIMIT = 200
+
+        /**
+         * The names visible from each context searched, in name order, with
+         * their lower-case form. Per persistence manager: it is read-only,
+         * so they hold as long as it stays open; when it is closed and a new
+         * one opened (the database changed), its names go with it.
+         */
+        private val searchNames =
+            Collections.synchronizedMap(WeakHashMap<PersistenceManager, ConcurrentHashMap<UUID, List<Pair<Identifier, String>>>>())
     }
 
     fun roots(prefix: String?, offset: Int, limit: Int): Page<Node> = read { tx ->
@@ -144,6 +156,46 @@ class NavigationService(private val persistenceManager: PersistenceManager) {
             )
         }
         Page(items, offset, hasMore)
+    }
+
+    /**
+     * The statements whose names, visible from a context (as in its catalog),
+     * contain [query], ignoring case. Names starting with it come first, then
+     * those with a segment starting with it, then the rest; each in name order.
+     */
+    fun search(contextUuid: UUID, query: String, limit: Int): List<SearchHit> = read { tx ->
+        if (limit !in 1..MAX_LIMIT) throw BadRequestException("limit must be in 1..$MAX_LIMIT")
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return@read emptyList()
+        val context = persistenceManager.getStatement(tx, contextUuid) as? Context
+            ?: throw NotFoundException("No context with uuid $contextUuid")
+        // Ranks 0 (prefix), 1 (segment prefix) and 2 (substring): at most
+        // [limit] of each, as the map is in name order.
+        val names = searchNames.computeIfAbsent(persistenceManager) { ConcurrentHashMap() }
+            .computeIfAbsent(contextUuid) {
+                // Only the names (a scan of the keys); statements are read just for the hits.
+                context.identifierToStatement(tx).keys.iterator().use { ids ->
+                    ids.asSequence().map { it to it.qualifiedName().lowercase() }.toList()
+                }
+            }
+        val ranked = List(3) { ArrayList<Identifier>() }
+        for ((id, lower) in names) {
+            val rank = when {
+                lower.startsWith(q) -> 0
+                lower.contains(".$q") -> 1
+                lower.contains(q) -> 2
+                else -> continue
+            }
+            if (ranked[rank].size < limit) ranked[rank] += id
+            if (ranked[0].size >= limit) break
+        }
+        val map = context.identifierToStatement(tx)
+        val renderer = TreeRenderer(persistenceManager, tx)
+        ranked.flatten().take(limit).mapNotNull { id ->
+            val st = map[id] ?: return@mapNotNull null
+            val name = id.qualifiedName()
+            SearchHit(name, st.uuid.toString(), renderer.searchHit(name, st))
+        }
     }
 
     // ---------------------------------------------------------------------

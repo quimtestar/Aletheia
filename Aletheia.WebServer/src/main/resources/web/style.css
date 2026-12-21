@@ -79,12 +79,79 @@ body {
  * bottom on narrow or portrait screens), with a movable divider between
  * them, like the GUI's split panes. --split: the first pane's share.
  */
-#panes {
+body {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   height: 100vh;
   height: 100dvh;
 }
+
+#panes {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* Search by name: a bar above the panes, its hits listed over them. */
+#search {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 3px 4px;
+  background: var(--divider);
+  border-bottom: 1px solid var(--divider-edge);
+}
+
+#search[hidden] { display: none; }
+
+#search-input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 40em;
+  padding: 3px 6px;
+  font: inherit;
+  /* 16px at least, or phones zoom in on focus. */
+  font-size: max(14px, 1em);
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--divider-edge);
+  border-radius: 3px;
+}
+
+@media (pointer: coarse) { #search-input { font-size: 16px; padding: 6px 8px; } }
+
+#search-results {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 100%;
+  max-height: 60vh;
+  overflow: auto;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider-edge);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+#search-results[hidden] { display: none; }
+
+#search-results li {
+  padding: 0 6px;
+  line-height: 19px;
+  white-space: pre;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) { #search-results li { line-height: 32px; } }
+
+#search-results li.active { background: var(--sel-bg, rgba(127, 127, 127, 0.25)); }
+@media (hover: hover) { #search-results li:hover { background: rgba(127, 127, 127, 0.15); } }
+
+#search-results li.none { color: var(--group); cursor: default; }
 
 @media (max-width: 760px), (orientation: portrait) {
   #panes { flex-direction: column; }
@@ -167,7 +234,8 @@ body {
 
 #divider[hidden] { display: none; }
 
-#divider.dragging, #divider:hover { background: var(--divider-edge); }
+#divider.dragging { background: var(--divider-edge); }
+@media (hover: hover) { #divider:hover { background: var(--divider-edge); } }
 
 .expand { font-family: "Aletheia Sans", "DejaVu Sans", sans-serif; }
 
@@ -177,6 +245,22 @@ body {
   min-width: 100%;
   box-sizing: border-box;
   padding-bottom: 2px;
+}
+
+/*
+ * Tree geometry: Metal's 20 px per level, the line at x = 7. Narrower on
+ * small screens, where depth eats the width.
+ */
+.tree {
+  --indent: 20px;
+  --line-x: 7px;
+  --name-min: 20ch;
+  /* No double-tap zoom: double taps expand rows. */
+  touch-action: manipulation;
+}
+
+@media (max-width: 760px) {
+  .tree { --indent: 14px; --line-x: 5px; --name-min: 12ch; }
 }
 
 .tree ul {
@@ -191,7 +275,7 @@ body {
 .tree li {
   --h: 23px;              /* row height: the name field (21) plus the 1 px border */
   position: relative;
-  padding-left: 20px;
+  padding-left: var(--indent);
   white-space: nowrap;
 }
 
@@ -201,7 +285,7 @@ body {
 .tree li::before {
   content: "";
   position: absolute;
-  left: 7px;
+  left: var(--line-x);
   top: 0;
   bottom: 0;
   border-left: 1px solid var(--line);
@@ -212,9 +296,9 @@ body {
 .tree li::after {
   content: "";
   position: absolute;
-  left: 7px;
+  left: var(--line-x);
   top: calc(var(--h) / 2);
-  width: 12px;
+  width: calc(var(--indent) - var(--line-x) - 1px);
   border-top: 1px solid var(--line);
 }
 
@@ -222,7 +306,7 @@ body {
 .tree .knob {
   position: absolute;
   z-index: 1;
-  left: -2px;
+  left: calc(var(--line-x) - 9px);
   top: calc(var(--h) / 2 - 9px);
   width: 18px;
   height: 18px;
@@ -262,7 +346,8 @@ body {
 .p { color: var(--proven); }
 .u { color: var(--unproven); }
 .ref { cursor: pointer; }
-.ref:hover { color: var(--active); }
+/* Only with a mouse: on touch screens :hover sticks after a tap. */
+@media (hover: hover) { .ref:hover { color: var(--active); } }
 
 /* Catalog entries with a statement: a click selects it in the context tree. */
 .tree li.linked > .row { cursor: pointer; }
@@ -270,7 +355,7 @@ body {
 /* The name slot: the GUI's editable name field, at least 20 columns wide. */
 .id {
   display: inline-block;
-  min-width: calc(20ch + 4px);
+  min-width: calc(var(--name-min) + 4px);
 }
 
 .grp.arrow { cursor: pointer; }
@@ -279,3 +364,57 @@ body {
 html.busy, html.busy * { cursor: wait !important; }
 
 .tree .error { color: var(--question); padding-left: 4px; }
+
+/* Touch screens: a finger-sized hit area around the tiny knobs. */
+@media (pointer: coarse) {
+  .tree .knob::after {
+    content: "";
+    position: absolute;
+    left: -11px;
+    right: -11px;
+    top: -2px;
+    bottom: -2px;
+  }
+}
+
+/* A row entered: only its subtree is shown, under the crumbs leading back. */
+.crumbs {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  padding: 4px 6px;
+  background: var(--divider);
+  border-bottom: 1px solid var(--divider-edge);
+  white-space: pre;
+}
+
+.crumbs[hidden] { display: none; }
+
+.crumbs .crumb {
+  font: inherit;
+  color: var(--group);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+@media (hover: hover) { .crumbs .crumb:hover { text-decoration: underline; } }
+@media (pointer: coarse) { .crumbs .crumb { padding: 8px 2px; } }
+
+.crumbs .here { color: var(--fg); }
+
+.focused > ul > li:not(.focus-path):not(.focus-root),
+.focused li.focus-path > ul > li:not(.focus-path):not(.focus-root) { display: none; }
+.focused li.focus-path { padding-left: 0; }
+.focused li.focus-path > .row,
+.focused li.focus-path > .knob,
+.focused li.focus-path::before,
+.focused li.focus-path::after,
+.focused li.focus-root::before,
+.focused li.focus-root::after { display: none; }

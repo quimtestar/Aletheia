@@ -102,6 +102,12 @@ fun Application.aletheiaApi(
                     val (prefix, offset, limit) = call.listParams()
                     call.respond(nav { catalog(uuid, prefix, offset, limit) })
                 }
+                get("/contexts/{uuid}/search") {
+                    val uuid = call.uuidParam()
+                    val q = call.request.queryParameters["q"] ?: throw BadRequestException("Missing parameter 'q'")
+                    val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 50
+                    call.respond(nav { search(uuid, q, limit) })
+                }
                 get("/roots") {
                     val (prefix, offset, limit) = call.listParams()
                     call.respond(nav { treeRoots(prefix, offset, limit) })

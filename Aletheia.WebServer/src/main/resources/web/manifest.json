@@ -1,0 +1,16 @@
+{
+  "name": "Aletheia",
+  "short_name": "Aletheia",
+  "description": "Aletheia's context tree and catalog",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icons/aletheia_plain.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/aletheia_plain_128.png", "sizes": "128x128", "type": "image/png" },
+    { "src": "icons/aletheia_plain_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/aletheia_plain_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

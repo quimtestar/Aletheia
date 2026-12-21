@@ -316,10 +316,15 @@ class TreeRenderer(private val persistenceManager: PersistenceManager, private v
      * A catalog row (`SubCatalogJTreeNodeRenderer`): the name, padded to 10
      * columns, and, if a statement has this name, its proof mark and term.
      */
-    fun catalog(catalog: SubCatalog, st: Statement?): List<Span> {
+    fun catalog(catalog: SubCatalog, st: Statement?): List<Span> =
+        named(String.format("%-10s", catalog.name()), st)
+
+    /** A search hit: as a catalog row, with the whole qualified name. */
+    fun searchHit(name: String, st: Statement): List<Span> = named(name, st)
+
+    private fun named(name: String, st: Statement?): List<Span> {
         val b = Builder()
         b.linkRefs = false
-        val name = String.format("%-10s", catalog.name())
         if (st == null) {
             b.space(); b.space()
             b.text(name)

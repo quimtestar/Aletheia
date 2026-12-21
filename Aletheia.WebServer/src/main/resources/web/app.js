@@ -127,7 +127,27 @@ function knobSvg(state) {
  *   onSelect(li, node)   optional, after selecting a row
  *   onRowClick(li, node) optional, a click on a row (not on a knob or a reference)
  *   onRef(uuid)          optional, a click on a reference
+ *   label(node)          a row's name in the crumbs once entered
+ *   topLabel             the crumb of the whole tree
+ *
+ * A row can be "entered" (long press, or right click): the view then shows
+ * only its subtree, with the way back up as crumbs above it. Meant for small
+ * screens, where depth eats the width.
  */
+const coarsePointer = window.matchMedia("(pointer: coarse)");
+
+// The rows entered, for the browser's back button: each entry restores the
+// previous one.
+const focusHistory = [];
+
+window.addEventListener("popstate", (ev) => {
+  const depth = ev.state?.aletheiaFocus ?? 0;
+  while (focusHistory.length > depth) {
+    const { view, previous } = focusHistory.pop();
+    view.applyFocus(previous);
+  }
+});
+
 class TreeView {
   constructor(element, spec) {
     this.el = element;
@@ -140,6 +160,91 @@ class TreeView {
     element.addEventListener("dblclick", (ev) => this.onDblClick(ev));
     element.addEventListener("mousedown", (ev) => { if (ev.detail > 1) ev.preventDefault(); });
     element.addEventListener("keydown", (ev) => this.onKey(ev));
+    this.focus = null;
+    this.crumbs = element.querySelector(":scope > .crumbs");
+    this.listenToEnterGestures();
+  }
+
+  // --- Entering a row -------------------------------------------------------
+
+  listenToEnterGestures() {
+    const LONG_PRESS_MS = 550;
+    let timer = null;
+    let start = null;
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    const target = (ev) => {
+      const li = ev.target.closest("li");
+      return li && this.info.has(li) && this.isExpandable(li) && ev.target.closest(".row") ? li : null;
+    };
+    // Touch: our own long press (iOS fires no contextmenu).
+    this.el.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType !== "touch") return;
+      const li = target(ev);
+      if (!li) return;
+      start = { x: ev.clientX, y: ev.clientY };
+      timer = setTimeout(() => {
+        timer = null;
+        this.suppressClick = true;
+        this.select(li);
+        this.enter(li);
+      }, LONG_PRESS_MS);
+    });
+    this.el.addEventListener("pointermove", (ev) => {
+      if (timer && start && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10) cancel();
+    });
+    for (const type of ["pointerup", "pointercancel"]) this.el.addEventListener(type, cancel);
+    // Mouse: right click.
+    this.el.addEventListener("contextmenu", (ev) => {
+      const li = target(ev);
+      if (!li) return;
+      ev.preventDefault();
+      if (ev.pointerType === "touch" || this.suppressClick) return; // handled by the long press
+      this.select(li);
+      this.enter(li);
+    });
+  }
+
+  /** Shows only `li`'s subtree (null: the whole tree), remembering it in the browser's history. */
+  enter(li) {
+    if (li === this.focus) return;
+    focusHistory.push({ view: this, previous: this.focus });
+    history.pushState({ ...history.state, aletheiaFocus: focusHistory.length }, "");
+    this.applyFocus(li);
+    if (li) this.setExpanded(li, true);
+  }
+
+  applyFocus(li) {
+    for (const e of this.el.querySelectorAll(".focus-path, .focus-root")) e.classList.remove("focus-path", "focus-root");
+    this.focus = li && li.isConnected && this.el.contains(li) ? li : null;
+    this.el.classList.toggle("focused", !!this.focus);
+    if (!this.crumbs) return;
+    if (!this.focus) {
+      this.crumbs.hidden = true;
+      this.crumbs.replaceChildren();
+      return;
+    }
+    this.focus.classList.add("focus-root");
+    const ancestors = [];
+    for (let a = this.focus.parentElement.closest("li"); a && this.el.contains(a); a = a.parentElement.closest("li")) {
+      a.classList.add("focus-path");
+      ancestors.unshift(a);
+    }
+    const crumb = (text, target) => {
+      const b = el("button", { type: "button", class: "crumb" }, text);
+      b.addEventListener("click", () => this.enter(target));
+      return b;
+    };
+    const sep = () => el("span", { class: "sep" }, " \u203a ");
+    const label = (a) => this.spec.label?.(this.info.get(a).node) ?? "";
+    this.crumbs.replaceChildren(
+      crumb(this.spec.topLabel ?? "\u2302", null),
+      ...ancestors.flatMap((a) => [sep(), crumb(label(a), a)]),
+      sep(),
+      el("span", { class: "here" }, label(this.focus)),
+    );
+    this.crumbs.hidden = false;
+    this.el.scrollTop = 0;
+    this.el.scrollLeft = 0;
   }
 
   load(rootLevel) {
@@ -273,6 +378,10 @@ class TreeView {
   }
 
   onClick(ev) {
+    if (this.suppressClick) {
+      this.suppressClick = false;
+      return;
+    }
     const ref = ev.target.closest("[data-ref]");
     if (ref && this.spec.onRef) {
       this.spec.onRef(ref.dataset.ref);
@@ -285,12 +394,17 @@ class TreeView {
       return;
     }
     if (ev.target.closest(".row")) {
+      // On touch screens, a tap on the selected row expands or collapses it
+      // (double taps are awkward there).
+      if (li === this.selected && coarsePointer.matches) this.toggle(li);
       this.select(li);
       this.spec.onRowClick?.(li, this.info.get(li).node);
     }
   }
 
   onDblClick(ev) {
+    // Touch screens: the second tap already toggled the row (see onClick).
+    if (coarsePointer.matches) return;
     if (ev.target.closest("[data-ref]") || ev.target.closest(".knob")) return;
     const li = ev.target.closest("li");
     if (li && this.info.has(li) && ev.target.closest(".row")) this.toggle(li);
@@ -364,9 +478,14 @@ const contextTree = new TreeView(document.getElementById("tree"), {
         return { attrs: {}, spans: node.spans, children: null, rowClass: "consequent" };
     }
   },
+  label(node) {
+    if (node.type === "group") return node.prefix;
+    const id = node.spans?.find((sp) => sp.c && sp.c.split(" ").includes("id"));
+    return id ? id.t : "";
+  },
   onSelect(li, node) {
     const hash = node?.type === "statement" ? `#/s/${node.uuid}` : "";
-    if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
+    if (location.hash !== hash) history.replaceState(history.state, "", hash || location.pathname + location.search);
   },
   onRef(uuid) {
     showStatement(uuid);
@@ -377,7 +496,12 @@ const contextTree = new TreeView(document.getElementById("tree"), {
 function showStatement(uuid) {
   const hash = `#/s/${uuid}`;
   if (location.hash === hash) reveal(uuid);
-  else location.hash = hash; // → route() → reveal(), and the back button works
+  else {
+    // A new history entry (the back button returns to the previous
+    // selection), keeping the depth of the rows entered.
+    history.pushState({ aletheiaFocus: focusHistory.length }, "", hash);
+    route();
+  }
 }
 
 let revealCount = 0;
@@ -410,6 +534,8 @@ async function revealSteps(uuid) {
       : (n) => n.type === "statement" && n.uuid === step.statement);
     if (!li) return;
     if (i === steps.length - 1) {
+      // Out of the row entered: show the whole tree again.
+      if (contextTree.focus && !contextTree.focus.contains(li)) contextTree.applyFocus(null);
       contextTree.select(li, { scroll: true });
       return;
     }
@@ -429,6 +555,77 @@ function route() {
 window.addEventListener("hashchange", route);
 
 // --- The catalog (CatalogJTree) ----------------------------------------------------
+
+// --- Search by name, among the names visible from the catalog's context ---
+
+function startSearch(contextUuid) {
+  const form = document.getElementById("search");
+  const input = document.getElementById("search-input");
+  const list = document.getElementById("search-results");
+  let hits = [];
+  let active = -1;
+  let timer = null;
+  let generation = 0;
+
+  const close = () => { list.hidden = true; active = -1; };
+  const setActive = (i) => {
+    active = i;
+    [...list.children].forEach((li, j) => li.classList.toggle("active", j === i));
+    list.children[i]?.scrollIntoView({ block: "nearest" });
+  };
+  const pick = (hit) => {
+    close();
+    input.blur();
+    showStatement(hit.statement);
+  };
+
+  async function run() {
+    const q = input.value.trim();
+    const mine = ++generation;
+    if (!q) { hits = []; close(); return; }
+    let found;
+    try {
+      found = await busy(fetchJson(`tree/contexts/${contextUuid}/search?q=${encodeURIComponent(q)}&limit=50`));
+    } catch (_) { return; }
+    if (mine !== generation) return; // superseded by a newer query
+    hits = found;
+    list.replaceChildren(...(hits.length
+      ? hits.map((hit) => {
+          const li = el("li", { role: "option", title: hit.name });
+          renderSpans(li, hit.spans);
+          li.addEventListener("click", () => pick(hit));
+          return li;
+        })
+      : [el("li", { class: "none" }, "No name contains \u201c" + q + "\u201d")]));
+    list.hidden = false;
+    setActive(hits.length ? 0 : -1);
+  }
+
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+  input.addEventListener("focus", () => { if (input.value.trim() && list.children.length) list.hidden = false; });
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" && hits.length) { setActive(Math.min(active + 1, hits.length - 1)); ev.preventDefault(); }
+    else if (ev.key === "ArrowUp" && hits.length) { setActive(Math.max(active - 1, 0)); ev.preventDefault(); }
+    else if (ev.key === "Escape") { close(); input.blur(); }
+  });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    clearTimeout(timer);
+    if (list.hidden || !hits.length) await run();
+    if (hits.length) pick(hits[Math.max(active, 0)]);
+  });
+  // A click or tap elsewhere closes the list.
+  document.addEventListener("pointerdown", (ev) => { if (!form.contains(ev.target)) close(); });
+  // "/" goes to the search box, as on many sites.
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "/" && document.activeElement !== input && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      input.focus();
+      input.select();
+      ev.preventDefault();
+    }
+  });
+  form.hidden = false;
+}
 
 function startCatalog(contextUuid) {
   const catalogEl = document.getElementById("catalog");
@@ -450,6 +647,10 @@ function startCatalog(contextUuid) {
         rowClass: node.statement ? "cat linked" : "cat",
       };
     },
+    label(node) {
+      return node.type === "root" ? "\u2042" : node.prefix;
+    },
+    topLabel: "\u2302",
     // As in the GUI: clicking a catalog entry selects its statement in the context tree.
     onRowClick(li, node) {
       if (node.statement) showStatement(node.statement);
@@ -527,5 +728,10 @@ applySplit(false);
 contextTree.load({ context: null, prefix: null });
 route();
 fetchJson("client")
-  .then((config) => { if (config.catalogContext) startCatalog(config.catalogContext); })
+  .then((config) => {
+    if (config.catalogContext) {
+      startCatalog(config.catalogContext);
+      startSearch(config.catalogContext);
+    }
+  })
   .catch((e) => console.warn(`No client configuration: ${e.message}`));

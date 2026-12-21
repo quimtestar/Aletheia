@@ -113,6 +113,13 @@ sealed interface TreeNode {
 @Serializable
 data class CatalogRow(val prefix: String, val statement: String?, val hasChildren: Boolean, val spans: List<Span>)
 
+/**
+ * A statement whose name, visible from a context, matches a search: its
+ * qualified [name], [statement] uuid and the row as the catalog would draw it.
+ */
+@Serializable
+data class SearchHit(val name: String, val statement: String, val spans: List<Span>)
+
 /** What the web client needs to know from the server's configuration. */
 @Serializable
 data class ClientConfig(

@@ -74,6 +74,25 @@ collapse; the arrow keys, Home/End, PageUp/PageDown and Enter work as in a
 JTree. The selected statement is kept in the URL (`#/s/<uuid>`), so it can be
 bookmarked and the browser's back button works.
 
+With a catalog context, a search box above the panes finds the statements
+whose names, visible from that context, contain the text typed (ignoring
+case; names starting with it first): choosing one selects it in the tree.
+`/` goes to the search box. The names are read once per opening of the
+database and kept in memory while it stays open.
+
+On phones and tablets:
+
+- a long press (or, with a mouse, a right click) on a row with children
+  *enters* it: only its subtree is shown, with the way back up as crumbs
+  above it; the browser's back button leaves it again. Depth eats the width
+  of small screens, and this gives it back;
+- a tap on the selected row expands or collapses it (instead of a double
+  tap), and the knobs have a finger-sized hit area;
+- the indentation and the names' minimum width are smaller on narrow
+  screens, and the divider and its arrows are bigger on touch screens;
+- the page can be installed as an app ("Add to home screen"): it has a web
+  app manifest and icons, and opens full screen.
+
 ## API (`/api/v1`)
 
 | Request | Returns |
@@ -87,6 +106,7 @@ bookmarked and the browser's back button works.
 | `GET /tree/contexts/{uuid}/children?prefix=&offset=&limit=` | `Page<TreeNode>`: a context's rows, rendered |
 | `GET /tree/statements/{uuid}/path` | `TreeStep[]`: the rows to expand to reach a statement's row |
 | `GET /tree/contexts/{uuid}/catalog?prefix=&offset=&limit=` | `Page<CatalogRow>`: a level of a context's catalog, rendered |
+| `GET /tree/contexts/{uuid}/search?q=&limit=` | `SearchHit[]`: the statements whose visible names contain `q`, rendered |
 | `GET /client` | `ClientConfig`: what the web client needs from the configuration (the catalog context) |
 
 Lists come ordered and grouped like the GUI's context tree: assumptions first,
