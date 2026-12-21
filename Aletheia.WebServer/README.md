@@ -10,6 +10,13 @@ The build is Gradle-only: it compiles the core Java sources (`Aletheia.Base`,
 `Aletheia.BerkeleyDB`, and their dependencies) directly from the sibling
 directories, plus the Swing-free `aletheia.gui.contextjtree.sorter` package from
 `Aletheia.GUI` (the GUI's grouping by namespace), and generates the parser tables.
+All of that is packaged as `build/core/aletheia-core.jar` and used as a plain jar
+dependency, outside any source set, so IDEs only see this module's own sources.
+
+In Eclipse, import it with *Import › Gradle › Existing Gradle Project*; the
+synchronization builds the core jar. `.project` and `.classpath` are generated
+by Buildship and not versioned. Eclipse has no maintained Kotlin support, so
+for editing the Kotlin sources IntelliJ IDEA works better.
 
 ```sh
 ./gradlew test                 # integration tests over a temporary database
@@ -17,6 +24,15 @@ directories, plus the Swing-free `aletheia.gui.contextjtree.sorter` package from
 cp aletheia.webserver.properties.sample aletheia.webserver.properties   # and edit it
 build/install/aletheia-webserver/bin/aletheia-webserver [aletheia.webserver.properties]
 ```
+
+## Web client
+
+The server also serves a minimal browser client at `/` (plain HTML/CSS/JS in
+`src/main/resources/web/`, no dependencies or build step): a lazily loaded
+tree on the left (or on top, on narrow screens) and the selected statement's
+details on the right, with the identifiers in terms linked to their statements.
+The selection is kept in the URL (`#/s/<uuid>`), so it can be bookmarked and
+the browser's back button works.
 
 ## API (`/api/v1`)
 

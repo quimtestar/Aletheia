@@ -7,6 +7,7 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.cors.routing.CORS
@@ -24,7 +25,7 @@ import java.util.UUID
 
 private val logger = LoggerFactory.getLogger("aletheia.webserver.Api")
 
-/** Installs the plugins and the `/api/v1` routes. */
+/** Installs the plugins, the `/api/v1` routes and the web client (static files at `/`). */
 fun Application.aletheiaApi(service: NavigationService, corsOrigins: List<String> = emptyList()) {
     install(DefaultHeaders)
     install(CallLogging)
@@ -55,6 +56,7 @@ fun Application.aletheiaApi(service: NavigationService, corsOrigins: List<String
     }
 
     routing {
+        staticResources("/", "web")
         route("/api/v1") {
             get("/roots") {
                 val (prefix, offset, limit) = call.listParams()

@@ -129,7 +129,7 @@ class NavigationService(private val persistenceManager: PersistenceManager) {
         try {
             var skipped = 0
             while (skipped < offset && iterator.hasNext()) {
-                iterator.next()
+                val _ = iterator.next()
                 skipped++
             }
             while (iterator.hasNext()) {

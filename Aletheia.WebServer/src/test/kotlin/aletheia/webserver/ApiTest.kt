@@ -172,6 +172,15 @@ class ApiTest {
     }
 
     @Test
+    fun servesTheWebClient() = api {
+        for ((path, contentType) in listOf("/" to "text/html", "/app.js" to "javascript", "/style.css" to "text/css")) {
+            val response = client.get(path)
+            assertEquals(HttpStatusCode.OK, response.status, path)
+            assertTrue(response.headers["Content-Type"]!!.contains(contentType), "$path: ${response.headers["Content-Type"]}")
+        }
+    }
+
+    @Test
     fun errors() = api {
         assertEquals("not_found", getJson("/api/v1/statements/${UUID.randomUUID()}", HttpStatusCode.NotFound).str("error"))
         assertEquals("bad_request", getJson("/api/v1/statements/not-a-uuid", HttpStatusCode.BadRequest).str("error"))
