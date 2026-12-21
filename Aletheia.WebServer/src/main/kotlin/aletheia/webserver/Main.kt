@@ -46,7 +46,7 @@ fun main(args: Array<String>) {
     // Ktor installs its own shutdown hook (SIGTERM/SIGINT): the database is
     // closed (if open) once the application has stopped serving requests.
     val server = embeddedServer(Netty, host = conf.host, port = conf.port) {
-        aletheiaApi(persistence, conf.corsOrigins)
+        aletheiaApi(persistence, conf.corsOrigins, ClientConfig(conf.catalogContext?.toString()))
         monitor.subscribe(ApplicationStopped) { persistence.close() }
     }
     logger.info("Listening on http://${conf.host}:${conf.port}/api/v1")

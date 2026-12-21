@@ -12,8 +12,17 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="tree" class="tree" role="tree" tabindex="0" aria-label="Context tree">
-    <ul id="roots" role="group"></ul>
+  <div id="panes">
+    <div id="tree" class="tree pane" role="tree" tabindex="0" aria-label="Context tree">
+      <ul role="group"></ul>
+    </div>
+    <div id="divider" role="separator" aria-label="Move to resize the panes" hidden>
+      <button id="to-first" type="button" title="Collapse or restore" aria-label="Towards the context tree"></button>
+      <button id="to-second" type="button" title="Collapse or restore" aria-label="Towards the catalog"></button>
+    </div>
+    <div id="catalog" class="tree pane" role="tree" tabindex="0" aria-label="Catalog" hidden>
+      <ul role="group"></ul>
+    </div>
   </div>
   <script src="app.js"></script>
 </body>

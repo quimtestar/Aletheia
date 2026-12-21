@@ -17,6 +17,11 @@ aletheia.webserver.refresh_interval=5
 # An open reader keeps the writer from deleting old log files.
 aletheia.webserver.idle_timeout=600
 
+# Context whose catalog (as the GUI's CatalogJTree: the namespaces of the
+# identifiers visible from it) the web client shows in a second pane; clicking
+# an entry selects its statement in the context tree. Empty: no catalog pane.
+aletheia.webserver.catalog_context=
+
 # Where to listen. Keep it on localhost unless it sits behind an authenticating reverse proxy.
 aletheia.webserver.host=127.0.0.1
 aletheia.webserver.port=8080

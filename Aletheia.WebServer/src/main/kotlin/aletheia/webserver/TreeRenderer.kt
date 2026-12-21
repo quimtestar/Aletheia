@@ -1,6 +1,7 @@
 package aletheia.webserver
 
 import aletheia.gui.contextjtree.sorter.GroupSorter
+import aletheia.model.catalog.SubCatalog
 import aletheia.model.authority.StatementAuthority
 import aletheia.model.identifier.Identifier
 import aletheia.model.local.ContextLocal
@@ -38,8 +39,8 @@ import aletheia.utilities.collections.CombinedMap
  * Span classes (see `style.css`): `b` bold, `i` italic, `id` an identifier
  * slot (as wide as the GUI's editable name field), `tick`, `q` (question
  * mark), `sig` (signature symbol), `sub` (subscription symbol), `grp` (group
- * sorter), `ts` (turnstile), `ref` with `p`/`u` (reference to a proven or
- * unproven statement, its uuid in [Span.r]).
+ * sorter), `ts` (turnstile), `p`/`u` (proven/unproven label or reference),
+ * `ref` (a clickable reference, the statement's uuid in [Span.r]).
  *
  * One instance per transaction: it caches the statements references point to.
  */
@@ -50,6 +51,9 @@ class TreeRenderer(private val persistenceManager: PersistenceManager, private v
     private inner class Builder {
         val spans = ArrayList<Span>()
         var italic = false
+
+        /** Whether references can be clicked (as in ContextJTree; not in CatalogJTree). */
+        var linkRefs = true
 
         /** Spans before this index are not merged into (see [aside]). */
         private var barrier = 0
@@ -67,8 +71,9 @@ class TreeRenderer(private val persistenceManager: PersistenceManager, private v
 
         fun ref(variableToIdentifier: Map<out VariableTerm, Identifier>?, variable: IdentifiableVariableTerm) {
             val st = referenced.getOrPut(variable) { persistenceManager.statements(tx)[variable] }
-            val c = listOf("ref", if (st != null && st.isProved) "p" else "u") + if (italic) listOf("i") else emptyList()
-            spans += Span(variable.toString(variableToIdentifier), c.joinToString(" "), st?.uuid?.toString())
+            val linked = linkRefs && st != null
+            val c = listOfNotNull(if (linked) "ref" else null, if (st != null && st.isProved) "p" else "u", if (italic) "i" else null)
+            spans += Span(variable.toString(variableToIdentifier), c.joinToString(" "), if (linked) st.uuid.toString() else null)
         }
 
         // --- AbstractPersistentRenderer.addTerm and friends ---
@@ -303,6 +308,27 @@ class TreeRenderer(private val persistenceManager: PersistenceManager, private v
             b.space(4)
             b.text("\u2192", "grp")
             b.text(group.prefix.qualifiedName(), "grp", "id")
+        }
+        return b.spans
+    }
+
+    /**
+     * A catalog row (`SubCatalogJTreeNodeRenderer`): the name, padded to 10
+     * columns, and, if a statement has this name, its proof mark and term.
+     */
+    fun catalog(catalog: SubCatalog, st: Statement?): List<Span> {
+        val b = Builder()
+        b.linkRefs = false
+        val name = String.format("%-10s", catalog.name())
+        if (st == null) {
+            b.space(); b.space()
+            b.text(name)
+        } else {
+            if (st.isProved) b.text("\u2713", "tick") else b.text("?", "b", "q")
+            b.space()
+            b.text(name, if (st.isProved) "p" else "u")
+            b.text(":"); b.space()
+            b.term(st.parentVariableToIdentifier(tx), st.termParameterIdentification, st.term)
         }
         return b.spans
     }

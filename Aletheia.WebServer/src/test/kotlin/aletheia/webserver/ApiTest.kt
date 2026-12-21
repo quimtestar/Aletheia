@@ -275,6 +275,43 @@ class ApiTest {
         }
     }
 
+    private fun JsonObject.catalogRows(): List<String> =
+        this["items"]!!.jsonArray.map { it.jsonObject["spans"]!!.jsonArray.text() }
+
+    @Test
+    fun catalogIsRenderedLikeTheGui() = api {
+        // Namespaces of the identifiers visible from the context (its own name
+        // included); names padded to 10 columns.
+        val top = getJson("/api/v1/tree/contexts/$root/catalog")
+        assertEquals(
+            listOf("\u2713 A         : \u03a4", "  Bar       ", "  Foo       ", "\u2713 Test      : <\u03a4 \u2192 \u03a4>"),
+            top.catalogRows(),
+        )
+        val items = top["items"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf("A", "Bar", "Foo", "Test"), items.map { it.str("prefix") })
+        assertEquals(listOf(false, true, true, false), items.map { it["hasChildren"]!!.jsonPrimitive.boolean })
+        assertEquals(getJson("/api/v1/contexts/$root/resolve?id=A").str("uuid"), items[0].str("statement"))
+        assertNull(items[1]["statement"])
+        assertEquals(listOf("? x         : A", "? y         : A"), getJson("/api/v1/tree/contexts/$root/catalog?prefix=Foo").catalogRows())
+        // References in catalog terms are coloured but not links (CatalogJTree's aren't clickable).
+        val spans = getJson("/api/v1/tree/contexts/$root/catalog?prefix=Foo")["items"]!!.jsonArray[0].jsonObject["spans"]!!.jsonArray
+        assertTrue(spans.all { it.jsonObject["r"] == null })
+        assertEquals("p", spans.last().jsonObject.str("c"))
+    }
+
+    @Test
+    fun catalogFromANestedContextSeesTheAncestorsIdentifiers() = api {
+        val rows = getJson("/api/v1/tree/contexts/$fooX/catalog")["items"]!!.jsonArray.map { it.jsonObject.str("prefix") }
+        assertEquals(listOf("A", "Bar", "Foo", "Inner", "Test"), rows)
+    }
+
+    @Test
+    fun clientConfiguration() = testApplication {
+        application { aletheiaApi(FixedPersistence(pm), clientConfig = ClientConfig(catalogContext = root.toString())) }
+        val body = Json.parseToJsonElement(client.get("/api/v1/client").bodyAsText()).jsonObject
+        assertEquals(root.toString(), body.str("catalogContext"))
+    }
+
     @Test
     fun servesTheGuiFontsAndLogo() = api {
         for (path in listOf("/fonts/DejaVuSansMono.ttf", "/icons/aletheia_plain.svg", "/icons/aletheia_plain_32.png"))

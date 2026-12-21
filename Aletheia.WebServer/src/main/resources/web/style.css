@@ -14,6 +14,10 @@
 @font-face { font-family: "Aletheia Mono"; font-weight: bold; font-style: italic;
   src: local("DejaVu Sans Mono Bold Oblique"), local("DejaVuSansMono-BoldOblique"), url("fonts/DejaVuSansMono-BoldOblique.ttf") format("truetype"); }
 
+/* The GUI's "expand font" (FontManager.expandFont), for the catalog's ⁂. */
+@font-face { font-family: "Aletheia Sans"; font-weight: normal; font-style: normal;
+  src: local("DejaVu Sans"), local("DejaVuSans"), url("fonts/DejaVuSans.ttf") format("truetype"); }
+
 /* LightAletheiaTheme (AletheiaTheme defaults over Metal's Ocean theme). */
 :root {
   color-scheme: light dark;
@@ -33,6 +37,8 @@
   --line: #a3b8cc;        /* Tree.line */
   --knob: #6f87b3;
   --knob-edge: #b8cfe5;
+  --divider: #eeeeee;
+  --divider-edge: #c0c0c0;
 }
 
 /* DarkAletheiaTheme. */
@@ -50,25 +56,127 @@
     --line: #515c66;
     --knob: #91a0bf;
     --knob-edge: #214ea8;
+    --divider: #14171a;
+    --divider-edge: #515c66;
   }
 }
 
 html, body {
   margin: 0;
+  height: 100%;
   background: var(--bg);
   color: var(--fg);
 }
 
 body {
   font: 14px/1 "Aletheia Mono", "DejaVu Sans Mono", monospace;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-.tree {
+/*
+ * The context tree and, if configured, the catalog, side by side (top and
+ * bottom on narrow or portrait screens), with a movable divider between
+ * them, like the GUI's split panes. --split: the first pane's share.
+ */
+#panes {
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  height: 100dvh;
+}
+
+@media (max-width: 760px), (orientation: portrait) {
+  #panes { flex-direction: column; }
+}
+
+.pane {
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+}
+
+#tree { flex: 1 1 auto; }
+#catalog:not([hidden]) { flex: 1 1 0; }
+#panes.with-catalog #tree { flex: 0 0 var(--split, 65%); }
+
+#panes.collapsed-first #tree, #panes.collapsed-second #catalog { display: none; }
+#panes.with-catalog.collapsed-first #catalog,
+#panes.with-catalog.collapsed-second #tree { flex: 1 1 0; }
+
+/* The divider, with JSplitPane's one-touch arrows at its start. */
+#divider {
+  flex: 0 0 10px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 2px;
+  box-sizing: border-box;
+  background: var(--divider);
+  border: solid var(--divider-edge);
+  border-width: 0 1px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+#divider button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+/* Triangles: ◀ ▶ side by side, ▲ ▼ stacked. */
+#divider button::before {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+}
+#divider #to-first::before { border-right-color: currentColor; border-left-width: 0; }
+#divider #to-second::before { border-left-color: currentColor; border-right-width: 0; }
+
+@media (max-width: 760px), (orientation: portrait) {
+  #divider {
+    flex-direction: row;
+    padding: 0 0 0 2px;
+    border-width: 1px 0;
+    cursor: row-resize;
+  }
+  #divider #to-first::before { border: 4px solid transparent; border-bottom-color: currentColor; border-top-width: 0; }
+  #divider #to-second::before { border: 4px solid transparent; border-top-color: currentColor; border-bottom-width: 0; }
+}
+
+/* Fingers need more room: a wider divider and bigger arrows on touch screens. */
+@media (pointer: coarse) {
+  #divider { flex-basis: 22px; gap: 10px; padding-top: 6px; }
+  #divider button { width: 18px; height: 18px; }
+  #divider button::before { transform: scale(1.8); }
+  @media (max-width: 760px), (orientation: portrait) {
+    #divider { padding: 0 0 0 6px; }
+  }
+}
+
+#divider[hidden] { display: none; }
+
+#divider.dragging, #divider:hover { background: var(--divider-edge); }
+
+.expand { font-family: "Aletheia Sans", "DejaVu Sans", sans-serif; }
+
+/* The rows' width: the pane scrolls horizontally when they are wider. */
+.pane > ul {
   display: inline-block;
   min-width: 100%;
   box-sizing: border-box;
-  padding: 0 0 2px 0;
-  outline: none;
+  padding-bottom: 2px;
 }
 
 .tree ul {
@@ -87,7 +195,7 @@ body {
   white-space: nowrap;
 }
 
-.tree li.consequent, .tree li.empty { --h: 19px; }
+.tree li.consequent, .tree li.empty, .tree li.cat { --h: 19px; }   /* rows without a name field */
 
 /* Angled lines: the vertical one at x = 7, the leg up to the row. */
 .tree li::before {
@@ -151,10 +259,13 @@ body {
 .sub { color: var(--subscribe); }
 .grp { color: var(--group); }
 .ts { color: var(--turnstile); }
+.p { color: var(--proven); }
+.u { color: var(--unproven); }
 .ref { cursor: pointer; }
-.ref.p { color: var(--proven); }
-.ref.u { color: var(--unproven); }
 .ref:hover { color: var(--active); }
+
+/* Catalog entries with a statement: a click selects it in the context tree. */
+.tree li.linked > .row { cursor: pointer; }
 
 /* The name slot: the GUI's editable name field, at least 20 columns wide. */
 .id {

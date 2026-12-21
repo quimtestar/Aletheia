@@ -26,7 +26,11 @@ import java.util.UUID
 private val logger = LoggerFactory.getLogger("aletheia.webserver.Api")
 
 /** Installs the plugins, the `/api/v1` routes and the web client (static files at `/`). */
-fun Application.aletheiaApi(persistence: PersistenceSource, corsOrigins: List<String> = emptyList()) {
+fun Application.aletheiaApi(
+    persistence: PersistenceSource,
+    corsOrigins: List<String> = emptyList(),
+    clientConfig: ClientConfig = ClientConfig(),
+) {
     /** Runs a navigation request on a worker thread, with the database open meanwhile. */
     suspend fun <T> nav(block: NavigationService.() -> T): T =
         withContext(Dispatchers.IO) { persistence.use { NavigationService(it).block() } }
@@ -88,8 +92,16 @@ fun Application.aletheiaApi(persistence: PersistenceSource, corsOrigins: List<St
                 val uuid = call.uuidParam()
                 call.respond(nav { path(uuid) })
             }
+            get("/client") {
+                call.respond(clientConfig)
+            }
             // The context tree rendered as the desktop GUI's ContextJTree does.
             route("/tree") {
+                get("/contexts/{uuid}/catalog") {
+                    val uuid = call.uuidParam()
+                    val (prefix, offset, limit) = call.listParams()
+                    call.respond(nav { catalog(uuid, prefix, offset, limit) })
+                }
                 get("/roots") {
                     val (prefix, offset, limit) = call.listParams()
                     call.respond(nav { treeRoots(prefix, offset, limit) })

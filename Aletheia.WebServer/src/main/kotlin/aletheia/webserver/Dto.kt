@@ -105,6 +105,21 @@ sealed interface TreeNode {
     data class ConsequentRow(val context: String, val spans: List<Span>) : TreeNode
 }
 
+/**
+ * A row of a context's catalog, as `CatalogJTree` shows it: a namespace
+ * [prefix], the [statement] named so (if any), and whether it has
+ * sub-namespaces (list them passing [prefix] as `?prefix=`).
+ */
+@Serializable
+data class CatalogRow(val prefix: String, val statement: String?, val hasChildren: Boolean, val spans: List<Span>)
+
+/** What the web client needs to know from the server's configuration. */
+@Serializable
+data class ClientConfig(
+    /** The context whose catalog is shown next to the tree; null: no catalog. */
+    val catalogContext: String? = null,
+)
+
 /** A step of the way down the tree to a statement: a group or a statement row. */
 @Serializable
 data class TreeStep(val group: String? = null, val statement: String? = null)

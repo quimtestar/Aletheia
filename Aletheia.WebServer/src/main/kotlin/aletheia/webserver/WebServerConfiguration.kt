@@ -3,6 +3,7 @@ package aletheia.webserver
 import org.slf4j.LoggerFactory
 import java.io.File
 import java.time.Duration
+import java.util.UUID
 import java.util.Properties
 
 /**
@@ -19,6 +20,8 @@ data class WebServerConfiguration(
     val refreshInterval: Duration = Duration.ofSeconds(5),
     /** Close the database after this long without requests. Zero: never. */
     val idleTimeout: Duration = Duration.ofMinutes(10),
+    /** The context whose catalog the web client shows next to the tree (as CatalogJTree); null: none. */
+    val catalogContext: UUID? = null,
     val host: String = "127.0.0.1",
     val port: Int = 8080,
     /** Origins allowed by CORS (e.g. `http://localhost:5173`). Empty: CORS disabled. */
@@ -57,6 +60,13 @@ data class WebServerConfiguration(
                 cachePercent = int("cache_percent", 50),
                 refreshInterval = seconds("refresh_interval", Duration.ofSeconds(5)),
                 idleTimeout = seconds("idle_timeout", Duration.ofMinutes(10)),
+                catalogContext = get("catalog_context")?.let {
+                    try {
+                        UUID.fromString(it)
+                    } catch (e: IllegalArgumentException) {
+                        throw IllegalArgumentException("Invalid uuid in ${PREFIX}catalog_context: '$it'", e)
+                    }
+                },
                 host = get("host") ?: "127.0.0.1",
                 port = int("port", 8080),
                 corsOrigins = get("cors_origins")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList(),

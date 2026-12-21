@@ -58,6 +58,16 @@ child), the same order (dependencies first), groups shown as `→Foo` / `↳Foo`
 the light/dark theme colors (following the browser's preference) and the
 DejaVu Sans Mono font, copied at build time from `Aletheia.GUI.Fonts`.
 
+If `catalog_context` is set to a context's uuid, a second pane shows that
+context's catalog as the GUI's `CatalogJTree` does: under the root catalog
+node `⁂`, the namespaces of the identifiers visible from it, each with its
+statement's proof mark and term; clicking an entry selects its statement in
+the context tree. The panes are side by side, or one above the other on narrow
+or portrait screens. As the GUI's one-touch-expandable split panes, the
+divider can be dragged and has two arrows: each collapses the pane it points
+to, or restores the previous position if that pane was collapsed. The browser
+remembers the position and the collapsed pane, for each layout.
+
 Clicking a reference in a term opens the tree down to that statement and
 selects it, as in the GUI. Double click, the knob or `→`/`↳` expand and
 collapse; the arrow keys, Home/End, PageUp/PageDown and Enter work as in a
@@ -76,6 +86,8 @@ bookmarked and the browser's back button works.
 | `GET /tree/roots?prefix=&offset=&limit=` | `Page<TreeNode>`: the tree's top level, rendered |
 | `GET /tree/contexts/{uuid}/children?prefix=&offset=&limit=` | `Page<TreeNode>`: a context's rows, rendered |
 | `GET /tree/statements/{uuid}/path` | `TreeStep[]`: the rows to expand to reach a statement's row |
+| `GET /tree/contexts/{uuid}/catalog?prefix=&offset=&limit=` | `Page<CatalogRow>`: a level of a context's catalog, rendered |
+| `GET /client` | `ClientConfig`: what the web client needs from the configuration (the catalog context) |
 
 Lists come ordered and grouped like the GUI's context tree: assumptions first,
 then identified statements grouped by namespace, then unidentified ones. A

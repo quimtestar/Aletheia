@@ -115,6 +115,37 @@ class NavigationService(private val persistenceManager: PersistenceManager) {
         steps
     }
 
+    /**
+     * One level of a context's catalog: the namespaces under [prefix] (the
+     * top level if null) among the identifiers visible from the context.
+     */
+    fun catalog(contextUuid: UUID, prefix: String?, offset: Int, limit: Int): Page<CatalogRow> = read { tx ->
+        if (offset < 0) throw BadRequestException("offset must be >= 0")
+        if (limit !in 1..MAX_LIMIT) throw BadRequestException("limit must be in 1..$MAX_LIMIT")
+        val context = persistenceManager.getStatement(tx, contextUuid) as? Context
+            ?: throw NotFoundException("No context with uuid $contextUuid")
+        val catalog = if (prefix == null) context.catalog() else context.catalog(parseIdentifier(prefix))
+        val renderer = TreeRenderer(persistenceManager, tx)
+        val items = ArrayList<CatalogRow>()
+        var hasMore = false
+        var index = 0
+        for (sub in catalog.subCatalogs(tx)) {
+            if (index++ < offset) continue
+            if (items.size == limit) {
+                hasMore = true
+                break
+            }
+            val st = sub.statement(tx)
+            items += CatalogRow(
+                prefix = sub.prefix().qualifiedName(),
+                statement = st?.uuid?.toString(),
+                hasChildren = !sub.subCatalogs(tx).isEmpty(),
+                spans = renderer.catalog(sub, st),
+            )
+        }
+        Page(items, offset, hasMore)
+    }
+
     // ---------------------------------------------------------------------
 
     private fun <T> read(block: (Transaction) -> T): T =
