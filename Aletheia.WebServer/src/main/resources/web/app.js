@@ -129,12 +129,31 @@ function knobSvg(state) {
  *   onRef(uuid)          optional, a click on a reference
  *   label(node)          a row's name in the crumbs once entered
  *   topLabel             the crumb of the whole tree
+ *   singleRoot           the tree has one top row, standing for the whole
+ *                        tree: its label is the first crumb (no topLabel),
+ *                        and entering it is showing the whole tree
  *
  * A row can be "entered" (long press, or right click): the view then shows
  * only its subtree, with the way back up as crumbs above it. Meant for small
  * screens, where depth eats the width.
  */
 const coarsePointer = window.matchMedia("(pointer: coarse)");
+
+// When a second finger last touched the screen (a pinch to zoom, say): a
+// long press is one finger only. Tracked on the whole page, as the second
+// finger can land anywhere.
+let multiTouchAt = -Infinity;
+const touchesDown = new Set();
+document.addEventListener("pointerdown", (ev) => {
+  if (ev.pointerType !== "touch") return;
+  touchesDown.add(ev.pointerId);
+  if (touchesDown.size > 1) multiTouchAt = performance.now();
+}, true);
+for (const type of ["pointerup", "pointercancel"])
+  document.addEventListener(type, (ev) => touchesDown.delete(ev.pointerId), true);
+document.addEventListener("touchstart", (ev) => {
+  if (ev.touches.length > 1) multiTouchAt = performance.now();
+}, { capture: true, passive: true });
 
 // The rows entered, for the browser's back button: each entry restores the
 // previous one.
@@ -179,11 +198,15 @@ class TreeView {
     // Touch: our own long press (iOS fires no contextmenu).
     this.el.addEventListener("pointerdown", (ev) => {
       if (ev.pointerType !== "touch") return;
+      cancel();
+      if (touchesDown.size > 1) return; // a second finger: not a long press
       const li = target(ev);
       if (!li) return;
-      start = { x: ev.clientX, y: ev.clientY };
+      start = { x: ev.clientX, y: ev.clientY, at: performance.now() };
       timer = setTimeout(() => {
         timer = null;
+        // Another finger came meanwhile (anywhere on the page): a pinch.
+        if (multiTouchAt >= start.at || touchesDown.size > 1) return;
         this.suppressClick = true;
         this.select(li);
         this.enter(li);
@@ -198,7 +221,8 @@ class TreeView {
       const li = target(ev);
       if (!li) return;
       ev.preventDefault();
-      if (ev.pointerType === "touch" || this.suppressClick) return; // handled by the long press
+      // Touch: handled by the long press (and none after a pinch).
+      if (ev.pointerType === "touch" || this.suppressClick || performance.now() - multiTouchAt < 1500) return;
       this.select(li);
       this.enter(li);
     });
@@ -206,11 +230,16 @@ class TreeView {
 
   /** Shows only `li`'s subtree (null: the whole tree), remembering it in the browser's history. */
   enter(li) {
+    if (li && this.isSingleRoot(li)) li = null;
     if (li === this.focus) return;
     focusHistory.push({ view: this, previous: this.focus });
     history.pushState({ ...history.state, aletheiaFocus: focusHistory.length }, "");
     this.applyFocus(li);
     if (li) this.setExpanded(li, true);
+  }
+
+  isSingleRoot(li) {
+    return !!this.spec.singleRoot && li.parentElement === this.rootUl;
   }
 
   applyFocus(li) {
@@ -229,6 +258,8 @@ class TreeView {
       a.classList.add("focus-path");
       ancestors.unshift(a);
     }
+    // With a single root row, its crumb is the first one, for the whole tree.
+    const top = this.spec.singleRoot && ancestors.length ? ancestors.shift() : null;
     const crumb = (text, target) => {
       const b = el("button", { type: "button", class: "crumb" }, text);
       b.addEventListener("click", () => this.enter(target));
@@ -237,12 +268,15 @@ class TreeView {
     const sep = () => el("span", { class: "sep" }, " \u203a ");
     const label = (a) => this.spec.label?.(this.info.get(a).node) ?? "";
     this.crumbs.replaceChildren(
-      crumb(this.spec.topLabel ?? "\u2302", null),
+      crumb(top ? label(top) : this.spec.topLabel ?? "\u2302", null),
       ...ancestors.flatMap((a) => [sep(), crumb(label(a), a)]),
       sep(),
       el("span", { class: "here" }, label(this.focus)),
     );
+    this.crumbs.title = [...(top ? [top] : []), ...ancestors, this.focus].map(label).join(" \u203a ");
     this.crumbs.hidden = false;
+    // One line: scrolled to its end, where the row entered is.
+    this.crumbs.scrollLeft = this.crumbs.scrollWidth;
     this.el.scrollTop = 0;
     this.el.scrollLeft = 0;
   }
@@ -650,7 +684,8 @@ function startCatalog(contextUuid) {
     label(node) {
       return node.type === "root" ? "\u2042" : node.prefix;
     },
-    topLabel: "\u2302",
+    // The root catalog row (⁂) is the whole catalog: the first crumb.
+    singleRoot: true,
     // As in the GUI: clicking a catalog entry selects its statement in the context tree.
     onRowClick(li, node) {
       if (node.statement) showStatement(node.statement);

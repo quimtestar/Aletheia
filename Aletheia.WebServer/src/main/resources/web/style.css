@@ -385,8 +385,11 @@ html.busy, html.busy * { cursor: wait !important; }
   z-index: 2;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 2px 0;
+  /* One line, scrolled sideways (to its end, the row entered, when shown):
+     deep trees would otherwise fill the screen with crumbs. */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 4px 6px;
   background: var(--divider);
   border-bottom: 1px solid var(--divider-edge);
@@ -394,6 +397,8 @@ html.busy, html.busy * { cursor: wait !important; }
 }
 
 .crumbs[hidden] { display: none; }
+.crumbs::-webkit-scrollbar { display: none; }
+.crumbs > * { flex: 0 0 auto; }
 
 .crumbs .crumb {
   font: inherit;
