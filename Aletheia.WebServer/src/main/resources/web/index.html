@@ -19,11 +19,20 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <form id="search" role="search" hidden>
-    <input id="search-input" type="search" placeholder="Search by name" aria-label="Search by name"
-      autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-    <ul id="search-results" role="listbox" hidden></ul>
-  </form>
+  <header id="bar">
+    <form id="search" role="search" hidden>
+      <input id="search-input" type="search" placeholder="Search by name" aria-label="Search by name"
+        autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <ul id="search-results" role="listbox" hidden></ul>
+    </form>
+    <button id="about" type="button" title="About" aria-label="About">&#x24d8;</button>
+  </header>
+  <!-- As the GUI's Help/About. -->
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h1 id="about-title">About</h1>
+    <p id="about-version">Version</p>
+    <form method="dialog"><button>OK</button></form>
+  </dialog>
   <div id="panes">
     <div id="tree" class="tree pane" role="tree" tabindex="0" aria-label="Context tree">
       <nav class="crumbs" hidden aria-label="Entered node"></nav>

@@ -762,8 +762,18 @@ applySplit(false);
 
 contextTree.load({ context: null, prefix: null });
 route();
+// --- About (as the GUI's Help/About) ---
+
+const aboutDialog = document.getElementById("about-dialog");
+document.getElementById("about").addEventListener("click", () => aboutDialog.showModal());
+
+function setVersion(version) {
+  document.getElementById("about-version").textContent = "Version " + (version ?? "*UNKNOWN*");
+}
+
 fetchJson("client")
   .then((config) => {
+    setVersion(config.version);
     if (config.catalogContext) {
       startCatalog(config.catalogContext);
       startSearch(config.catalogContext);

@@ -1,5 +1,6 @@
 package aletheia.webserver
 
+import aletheia.version.VersionManager
 import aletheia.model.identifier.Identifier
 import aletheia.model.statement.Context
 import aletheia.model.statement.RootContext
@@ -329,6 +330,8 @@ class ApiTest {
         application { aletheiaApi(FixedPersistence(pm), clientConfig = ClientConfig(catalogContext = root.toString())) }
         val body = Json.parseToJsonElement(client.get("/api/v1/client").bodyAsText()).jsonObject
         assertEquals(root.toString(), body.str("catalogContext"))
+        // The version, as the GUI's Help/About shows it.
+        assertEquals(VersionManager.getVersion(), body.str("version"))
     }
 
     @Test

@@ -94,14 +94,52 @@ body {
 }
 
 /* Search by name: a bar above the panes, its hits listed over them. */
-#search {
+/* The bar above the panes: search by name (with a catalog) and About. */
+#bar {
   position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   flex: 0 0 auto;
-  margin: 0;
   padding: 3px 4px;
   background: var(--divider);
   border-bottom: 1px solid var(--divider-edge);
 }
+
+#search {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+#about {
+  margin-left: auto;
+  padding: 0 4px;
+  font: 18px/1 "Aletheia Sans", "DejaVu Sans", sans-serif;
+  color: var(--group);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) { #about { font-size: 24px; padding: 2px 6px; } }
+
+#about-dialog {
+  min-width: 16em;
+  padding: 1em 1.5em;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--divider-edge);
+  font: inherit;
+  line-height: 1.4;
+}
+
+#about-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+#about-dialog h1 { margin: 0 0 0.6em; font-size: 1.1em; }
+#about-dialog p { margin: 0 0 1em; user-select: text; }
+#about-dialog form { margin: 0; text-align: right; }
+#about-dialog button { font: inherit; padding: 4px 14px; }
 
 #search[hidden] { display: none; }
 
@@ -124,9 +162,9 @@ body {
 #search-results {
   position: absolute;
   z-index: 5;
-  left: 0;
-  right: 0;
-  top: 100%;
+  left: -4px;
+  right: -4px;
+  top: calc(100% + 4px);
   max-height: 60vh;
   overflow: auto;
   margin: 0;

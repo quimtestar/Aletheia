@@ -84,7 +84,8 @@ val generateParserTables = tasks.register<JavaExec>("generateParserTables") {
 val generateVersionFile = tasks.register("generateVersionFile") {
     val outDir = coreDir.map { it.dir("version") }
     val gitRevision = providers.exec {
-        commandLine("git", "describe", "--always", "--dirty")
+        // As Aletheia.Version/build_version.xml does for the other applications.
+        commandLine("git", "describe", "--tags", "--always", "--dirty")
         isIgnoreExitValue = true
     }.standardOutput.asText.map { it.trim().ifEmpty { "*UNKNOWN*" } }
     inputs.property("revision", gitRevision)
@@ -92,7 +93,7 @@ val generateVersionFile = tasks.register("generateVersionFile") {
     doLast {
         val f = outDir.get().file("aletheia/version/version.txt").asFile
         f.parentFile.mkdirs()
-        f.writeText("webserver-" + gitRevision.get() + "\n")
+        f.writeText(gitRevision.get() + "\n")
     }
 }
 

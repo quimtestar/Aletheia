@@ -80,6 +80,10 @@ case; names starting with it first): choosing one selects it in the tree.
 `/` goes to the search box. The names are read once per opening of the
 database and kept in memory while it stays open.
 
+The `ⓘ` button at the top right shows the version, as the GUI's Help/About
+does (`git describe --tags --always --dirty` at build time; also
+`aletheia-webserver --version`).
+
 On phones and tablets:
 
 - a long press (or, with a mouse, a right click) on a row with children
@@ -107,7 +111,7 @@ On phones and tablets:
 | `GET /tree/statements/{uuid}/path` | `TreeStep[]`: the rows to expand to reach a statement's row |
 | `GET /tree/contexts/{uuid}/catalog?prefix=&offset=&limit=` | `Page<CatalogRow>`: a level of a context's catalog, rendered |
 | `GET /tree/contexts/{uuid}/search?q=&limit=` | `SearchHit[]`: the statements whose visible names contain `q`, rendered |
-| `GET /client` | `ClientConfig`: what the web client needs from the configuration (the catalog context) |
+| `GET /client` | `ClientConfig`: what the web client needs from the server (the catalog context and the version) |
 
 Lists come ordered and grouped like the GUI's context tree: assumptions first,
 then identified statements grouped by namespace, then unidentified ones. A

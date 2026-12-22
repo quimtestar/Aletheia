@@ -1,5 +1,6 @@
 package aletheia.webserver
 
+import aletheia.version.VersionManager
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -125,6 +126,8 @@ data class SearchHit(val name: String, val statement: String, val spans: List<Sp
 data class ClientConfig(
     /** The context whose catalog is shown next to the tree; null: no catalog. */
     val catalogContext: String? = null,
+    /** The server's version, as the GUI's Help/About shows it (git describe). */
+    val version: String = VersionManager.getVersion(),
 )
 
 /** A step of the way down the tree to a statement: a group or a statement row. */
