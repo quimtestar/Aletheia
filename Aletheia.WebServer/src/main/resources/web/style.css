@@ -363,6 +363,43 @@ body {
 /* Requests taking a while (see busyStart in app.js). */
 html.busy, html.busy * { cursor: wait !important; }
 
+/*
+ * Touch screens have no cursor: while busy, a thin bar runs along the top
+ * of the screen instead (shown after the same delay as the wait cursor).
+ */
+@media (pointer: coarse) {
+  html.busy body::before {
+    content: "";
+    position: fixed;
+    z-index: 100;
+    top: 0;
+    left: 0;
+    width: 35%;
+    height: 3px;
+    background: var(--group);
+    animation: busy-bar 1.1s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
+@keyframes busy-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(290%); }
+}
+
+/* No sliding for those who ask the system for less motion: it pulses. */
+@media (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  html.busy body::before {
+    width: 100%;
+    animation: busy-pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes busy-pulse {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+
 .tree .error { color: var(--question); padding-left: 4px; }
 
 /* Touch screens: a finger-sized hit area around the tiny knobs. */
