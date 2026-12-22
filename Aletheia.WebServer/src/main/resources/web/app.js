@@ -156,16 +156,27 @@ document.addEventListener("touchstart", (ev) => {
 }, { capture: true, passive: true });
 
 // The rows entered, for the browser's back button: each entry restores the
-// previous one.
+// previous one. The browser's entries outlive the page (a reload) and
+// focusHistory doesn't, so they tell which load of the page they belong to:
+// the depth of those of a former one means nothing now.
 const focusHistory = [];
+const PAGE_LOAD = `${performance.timeOrigin}`;
+
+/** The state of a browser's history entry at the present depth of rows entered. */
+function focusState() {
+  return { aletheiaFocus: focusHistory.length, aletheiaLoad: PAGE_LOAD };
+}
 
 window.addEventListener("popstate", (ev) => {
-  const depth = ev.state?.aletheiaFocus ?? 0;
+  const depth = ev.state?.aletheiaLoad === PAGE_LOAD ? ev.state.aletheiaFocus : 0;
   while (focusHistory.length > depth) {
     const { view, previous } = focusHistory.pop();
     view.applyFocus(previous);
   }
+  // Going forward doesn't enter the row again: the entry is now at this depth.
+  history.replaceState(focusState(), "");
 });
+history.replaceState(focusState(), "");
 
 class TreeView {
   constructor(element, spec) {
@@ -197,6 +208,9 @@ class TreeView {
     };
     // Touch: our own long press (iOS fires no contextmenu).
     this.el.addEventListener("pointerdown", (ev) => {
+      // A new press: the click after the last long press, if any, has passed
+      // (browsers may send none).
+      if (ev.isPrimary) this.suppressClick = false;
       if (ev.pointerType !== "touch") return;
       cancel();
       if (touchesDown.size > 1) return; // a second finger: not a long press
@@ -233,7 +247,7 @@ class TreeView {
     if (li && this.isSingleRoot(li)) li = null;
     if (li === this.focus) return;
     focusHistory.push({ view: this, previous: this.focus });
-    history.pushState({ ...history.state, aletheiaFocus: focusHistory.length }, "");
+    history.pushState(focusState(), "");
     this.applyFocus(li);
     if (li) this.setExpanded(li, true);
   }
@@ -334,15 +348,19 @@ class TreeView {
     }
   }
 
-  childList(li) {
+  /**
+   * Loads a row's children, once: resolves when they are there. If it fails,
+   * the list is left showing the error, and the next call tries again.
+   */
+  loadChildren(li) {
     const data = this.info.get(li);
     if (!data.loading) {
-      const ul = el("ul", { role: "group", hidden: "" });
+      li.querySelector(":scope > ul")?.remove(); // of a failed attempt
+      const ul = el("ul", { role: "group" });
       li.append(ul);
-      data.loading = this.fill(ul, data.item.children);
-      data.loading.catch(() => { data.loading = null; ul.remove(); });
+      data.loading = this.fill(ul, data.item.children).catch(() => { data.loading = null; });
     }
-    return data.loading.then(() => li.querySelector(":scope > ul"));
+    return data.loading;
   }
 
   isExpandable(li) { return !!this.info.get(li)?.item.children; }
@@ -356,18 +374,16 @@ class TreeView {
       renderSpans(li.querySelector(":scope > .row"), expanded ? item.expandedSpans : item.spans);
   }
 
+  /** When expanding, resolves once the children are loaded (or have failed to). */
   async setExpanded(li, expanded) {
-    if (!this.isExpandable(li) || this.isExpanded(li) === expanded) return;
-    this.renderState(li, expanded);
-    let ul = li.querySelector(":scope > ul");
-    if (expanded && !ul) {
-      const pending = this.childList(li);
-      ul = li.querySelector(":scope > ul");
-      if (ul) ul.hidden = false; // shows the blank row while loading
-      await pending.catch(() => this.renderState(li, false));
-      return;
+    if (!this.isExpandable(li)) return;
+    if (this.isExpanded(li) !== expanded) {
+      this.renderState(li, expanded);
+      const ul = li.querySelector(":scope > ul");
+      if (ul) ul.hidden = !expanded;
     }
-    if (ul) ul.hidden = !expanded;
+    // Even if already expanded: it may be still loading, or have failed.
+    if (expanded) await this.loadChildren(li);
   }
 
   toggle(li) { return this.setExpanded(li, !this.isExpanded(li)); }
@@ -533,7 +549,7 @@ function showStatement(uuid) {
   else {
     // A new history entry (the back button returns to the previous
     // selection), keeping the depth of the rows entered.
-    history.pushState({ aletheiaFocus: focusHistory.length }, "", hash);
+    history.pushState(focusState(), "", hash);
     route();
   }
 }
