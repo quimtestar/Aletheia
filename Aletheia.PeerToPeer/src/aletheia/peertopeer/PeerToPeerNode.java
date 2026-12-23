@@ -881,8 +881,14 @@ public abstract class PeerToPeerNode
 				final ResourceTreeNodeSet.Location nextLocation = resourceTreeNode.getNextLocation();
 				if (nextLocation != null)
 				{
-					AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.Invokable()
+					AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.KeyedInvokable()
 					{
+
+						@Override
+						public Object key()
+						{
+							return nextLocation.getResourceMetadata().getResource();
+						}
 
 						@Override
 						public void invoke()
@@ -904,8 +910,14 @@ public abstract class PeerToPeerNode
 		@Override
 		public void clearLocalMetadata(final Resource resource)
 		{
-			AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.Invokable()
+			AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.KeyedInvokable()
 			{
+
+				@Override
+				public Object key()
+				{
+					return resource;
+				}
 
 				@Override
 				public void invoke()
@@ -937,8 +949,14 @@ public abstract class PeerToPeerNode
 		{
 			if (getResourceTreeNodeSet().isLocalResource(nextLocation.getResourceMetadata().getResource()))
 			{
-				AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.Invokable()
+				AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.KeyedInvokable()
 				{
+					@Override
+					public Object key()
+					{
+						return nextLocation.getResourceMetadata().getResource();
+					}
+
 					@Override
 					public void invoke()
 					{
@@ -960,8 +978,14 @@ public abstract class PeerToPeerNode
 		{
 			if (getResourceTreeNodeSet().isLocalResource(resource))
 			{
-				AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.Invokable()
+				AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.KeyedInvokable()
 				{
+
+					@Override
+					public Object key()
+					{
+						return resource;
+					}
 
 					@Override
 					public void invoke()
