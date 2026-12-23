@@ -71,6 +71,11 @@ public class AsynchronousInvoker
 	private final Queue<Invokable> queue;
 
 	/**
+	 * Number of tasks being executed. They are not in the queue anymore.
+	 */
+	private int runningTasks;
+
+	/**
 	 * Maximum size the queue have reached so far. Only for debugging purposes.
 	 */
 	private int maxQueueSize;
@@ -102,6 +107,10 @@ public class AsynchronousInvoker
 				{
 					logger.error("Exception caught running an asynchronous task", e);
 				}
+				finally
+				{
+					taskFinished();
+				}
 				logger.trace("Queue size (-): " + queue.size());
 			}
 			logger.trace("Thread stop");
@@ -117,6 +126,7 @@ public class AsynchronousInvoker
 	private AsynchronousInvoker()
 	{
 		this.queue = new ArrayDeque<>();
+		this.runningTasks = 0;
 		this.runningThreads = 0;
 		updateMaxQueueSize();
 	}
@@ -133,7 +143,7 @@ public class AsynchronousInvoker
 	public synchronized void invoke(Invokable invokable)
 	{
 		queue.add(invokable);
-		while (runningThreads < queue.size() && runningThreads < maxRunningThreads)
+		while (runningThreads < queue.size() + runningTasks && runningThreads < maxRunningThreads)
 		{
 			MyThread thread = new MyThread();
 			thread.start();
@@ -157,7 +167,18 @@ public class AsynchronousInvoker
 			return null;
 		}
 		else
+		{
+			runningTasks++;
 			return queue.poll();
+		}
+	}
+
+	/**
+	 * Notes down that a task polled from the queue has finished.
+	 */
+	private synchronized void taskFinished()
+	{
+		runningTasks--;
 	}
 
 	/**
