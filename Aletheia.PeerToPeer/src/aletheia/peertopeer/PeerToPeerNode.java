@@ -484,17 +484,20 @@ public abstract class PeerToPeerNode
 				@Override
 				public void invoke()
 				{
-					UUID signatureUuid = signatureUuid(rootContextUuid);
-					UUID oldSignatureUuid = rootContextSignatureUuidMap.get(rootContextUuid);
-					if (oldSignatureUuid != null && !oldSignatureUuid.equals(signatureUuid))
-						setRootContextSignatureResourceMetadata(oldSignatureUuid, false, null);
-					if (signatureUuid != null)
+					synchronized (rootContextSignatureUuidMap)
 					{
-						setRootContextSignatureResourceMetadata(signatureUuid, true, null);
-						rootContextSignatureUuidMap.put(rootContextUuid, signatureUuid);
+						UUID signatureUuid = signatureUuid(rootContextUuid);
+						UUID oldSignatureUuid = rootContextSignatureUuidMap.get(rootContextUuid);
+						if (oldSignatureUuid != null && !oldSignatureUuid.equals(signatureUuid))
+							setRootContextSignatureResourceMetadata(oldSignatureUuid, false, null);
+						if (signatureUuid != null)
+						{
+							setRootContextSignatureResourceMetadata(signatureUuid, true, null);
+							rootContextSignatureUuidMap.put(rootContextUuid, signatureUuid);
+						}
+						else
+							rootContextSignatureUuidMap.remove(rootContextUuid);
 					}
-					else
-						rootContextSignatureUuidMap.remove(rootContextUuid);
 				}
 			});
 		}
