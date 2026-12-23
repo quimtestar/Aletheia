@@ -1097,6 +1097,10 @@ public class ContextJTreeModel extends PersistentTreeModel
 				{
 					continue;
 				}
+				catch (RuntimeException e)
+				{
+					logger.error("Exception caught processing a state change", e);
+				}
 			}
 		}
 
@@ -1687,17 +1691,17 @@ public class ContextJTreeModel extends PersistentTreeModel
 					if (sorterList != null)
 						for (Sorter sorter : sorterList)
 							nodeMapRemoveRecursive(sorter);
-				}
-				final TreeModelEvent eStructure = new TreeModelEvent(this, node.path());
-				SwingUtilities.invokeLater(new Runnable()
-				{
-					@Override
-					public void run()
+					final TreeModelEvent eStructure = new TreeModelEvent(this, node.path());
+					SwingUtilities.invokeLater(new Runnable()
 					{
-						for (TreeModelListener l : getListeners())
-							persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, eStructure);
-					}
-				});
+						@Override
+						public void run()
+						{
+							for (TreeModelListener l : getListeners())
+								persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, eStructure);
+						}
+					});
+				}
 			}
 		}
 
