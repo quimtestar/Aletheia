@@ -20,6 +20,9 @@
 package aletheia.utilities;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Queue;
 
 import org.apache.logging.log4j.Logger;
@@ -69,6 +72,12 @@ public class AsynchronousInvoker
 	 * The queue.
 	 */
 	private final Queue<Invokable> queue;
+
+	/**
+	 * The pending keyed tasks, by key. A key is present as long as there is a
+	 * task in the main queue, or being executed, that takes care of its tasks.
+	 */
+	private final Map<Object, Queue<KeyedInvokable>> keyMap;
 
 	/**
 	 * Number of tasks being executed. They are not in the queue anymore.
@@ -126,6 +135,7 @@ public class AsynchronousInvoker
 	private AsynchronousInvoker()
 	{
 		this.queue = new ArrayDeque<>();
+		this.keyMap = new HashMap<>();
 		this.runningTasks = 0;
 		this.runningThreads = 0;
 		updateMaxQueueSize();
@@ -194,6 +204,81 @@ public class AsynchronousInvoker
 			throw new IllegalArgumentException();
 		while (queue.size() >= n)
 			wait();
+	}
+
+	/**
+	 * Tasks that must be executed in order with respect to the other tasks with
+	 * the same key must implement this interface.
+	 */
+	public interface KeyedInvokable extends Invokable
+	{
+		/**
+		 * The key. Keys are compared with {@link Object#equals(Object)} and
+		 * must not change once the task has been added.
+		 */
+		Object key();
+	}
+
+	/**
+	 * Executes all the pending tasks of a key, one at a time and in order.
+	 */
+	private class KeyQueueInvokable implements Invokable
+	{
+		private final Object key;
+
+		public KeyQueueInvokable(Object key)
+		{
+			this.key = key;
+		}
+
+		private KeyedInvokable poll()
+		{
+			synchronized (AsynchronousInvoker.this)
+			{
+				KeyedInvokable invokable = keyMap.get(key).poll();
+				if (invokable == null)
+					keyMap.remove(key);
+				return invokable;
+			}
+		}
+
+		@Override
+		public void invoke()
+		{
+			while (true)
+			{
+				KeyedInvokable invokable = poll();
+				if (invokable == null)
+					break;
+				try
+				{
+					invokable.invoke();
+				}
+				catch (RuntimeException e)
+				{
+					logger.error("Exception caught running an asynchronous task", e);
+				}
+			}
+		}
+
+	}
+
+	/**
+	 * Adds a new keyed task. The tasks with the same key are executed one at a
+	 * time and in the order they were added. Tasks with different keys might be
+	 * executed in parallel.
+	 *
+	 * The declared type of the argument must be {@link KeyedInvokable};
+	 * otherwise {@link #invoke(Invokable)} is called and the key is ignored.
+	 */
+	public synchronized void invoke(KeyedInvokable invokable)
+	{
+		Object key = invokable.key();
+		Queue<KeyedInvokable> keyQueue = keyMap.putIfAbsent(key, new ArrayDeque<>(Collections.singleton(invokable)));
+		if (keyQueue == null)
+			invoke(new KeyQueueInvokable(key));
+		else
+			keyQueue.add(invokable);
 	}
 
 }
