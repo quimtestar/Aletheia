@@ -165,7 +165,14 @@ public class PersistenceSchedulerThread extends Thread
 					if (shutdown)
 						break;
 					Job job = queue.poll();
-					job.run();
+					try
+					{
+						job.run();
+					}
+					catch (RuntimeException e)
+					{
+						logger.error("Exception caught running a scheduled persistence job", e);
+					}
 					job.updateNextRun();
 					queue.offer(job);
 				}
