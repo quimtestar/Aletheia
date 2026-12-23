@@ -40,8 +40,14 @@ public class DeferredMessageQueueDialogServer extends DeferredMessageQueueDialog
 	protected void dialogate() throws IOException, ProtocolException, InterruptedException, TimeoutException
 	{
 		final DeferredMessageQueueMessage deferredMessageQueueMessage = recvMessage(DeferredMessageQueueMessage.class);
-		AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.Invokable()
+		AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.KeyedInvokable()
 		{
+
+			@Override
+			public Object key()
+			{
+				return getNetworkPhase();
+			}
 
 			@Override
 			public void invoke()
