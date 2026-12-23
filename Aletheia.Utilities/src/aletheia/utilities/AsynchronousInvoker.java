@@ -94,7 +94,14 @@ public class AsynchronousInvoker
 				Invokable invokable = poll();
 				if (invokable == null)
 					break;
-				invokable.invoke();
+				try
+				{
+					invokable.invoke();
+				}
+				catch (RuntimeException e)
+				{
+					logger.error("Exception caught running an asynchronous task", e);
+				}
 				logger.trace("Queue size (-): " + queue.size());
 			}
 			logger.trace("Thread stop");
