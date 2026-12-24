@@ -337,70 +337,6 @@ public class MiscUtilities
 	}
 
 	/**
-	 * Returns the index of the closest {@link UUID} from a list to a given one.
-	 *
-	 * The distance is defined to be the absolute difference of the two
-	 * {@link UUID}s interpreted as a single 128-bit number each.
-	 *
-	 * @param uuid
-	 *            The given {@link UUID}.
-	 * @param list
-	 *            The list.
-	 */
-	public static int closestUUIDIndex(UUID uuid, List<UUID> list)
-	{
-		class Distance implements Comparable<Distance>
-		{
-			private final long mostSigBits;
-			private final long leastSigBits;
-
-			private Distance(UUID uuid1, UUID uuid2)
-			{
-				long l = uuid1.getLeastSignificantBits() - uuid2.getLeastSignificantBits();
-				long m = uuid1.getMostSignificantBits() - uuid2.getMostSignificantBits()
-						- (uuid2.getLeastSignificantBits() > uuid1.getLeastSignificantBits() ? 1 : 0);
-				if (m < 0)
-				{
-					m = ~m;
-					l = (~l) + 1;
-					if (l == 0)
-						m++;
-				}
-				mostSigBits = m;
-				leastSigBits = l;
-			}
-
-			@Override
-			public int compareTo(Distance o)
-			{
-				int c = 0;
-				c = Long.compare(mostSigBits, o.mostSigBits);
-				if (c != 0)
-					return c;
-				c = Long.compare(leastSigBits, o.leastSigBits);
-				if (c != 0)
-					return c;
-				return c;
-			}
-		}
-
-		Distance minDistance = null;
-		int minIndex = -1;
-		int i = 0;
-		for (UUID uuid_ : list)
-		{
-			Distance d = new Distance(uuid, uuid_);
-			if (minDistance == null || d.compareTo(minDistance) < 0)
-			{
-				minDistance = d;
-				minIndex = i;
-			}
-			i++;
-		}
-		return minIndex;
-	}
-
-	/**
 	 * The bit length of an UUID. That is, 128.
 	 */
 	public static int uuidBitLength = 2 * Long.SIZE;
@@ -415,7 +351,7 @@ public class MiscUtilities
 		String[] units = new String[]
 		{ "B", "KiB", "MiB", "GiB" };
 		float value = size;
-		int m = size != 0? (int) (Math.log(Math.abs(value)) / Math.log(1 << 10)): 0;
+		int m = size != 0 ? (int) (Math.log(Math.abs(value)) / Math.log(1 << 10)) : 0;
 		if (m >= units.length)
 			m = units.length - 1;
 		value /= 1 << (10 * m);
