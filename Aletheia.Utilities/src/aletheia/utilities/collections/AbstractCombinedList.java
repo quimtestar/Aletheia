@@ -120,7 +120,7 @@ public abstract class AbstractCombinedList<E> extends AbstractCombinedCollection
 			return getFront().size() + i;
 		else
 		{
-			i = getFront().indexOf(o);
+			i = getFront().lastIndexOf(o);
 			if (i >= 0)
 				return i;
 			else
