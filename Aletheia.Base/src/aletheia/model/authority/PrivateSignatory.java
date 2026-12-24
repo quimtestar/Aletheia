@@ -149,7 +149,7 @@ public abstract class PrivateSignatory extends Signatory
 		if (!super.equals(obj) || (getClass() != obj.getClass()))
 			return false;
 		PrivateSignatory other = (PrivateSignatory) obj;
-		if ((getSignatureAlgorithm() != other.getSignatureAlgorithm()) || (getPrivateKey() != other.getPrivateKey()))
+		if ((!getSignatureAlgorithm().equals(other.getSignatureAlgorithm())) || !getPrivateKey().equals(other.getPrivateKey()))
 			return false;
 		return true;
 	}
