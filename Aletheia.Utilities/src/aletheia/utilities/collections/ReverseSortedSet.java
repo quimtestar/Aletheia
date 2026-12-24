@@ -119,7 +119,10 @@ public class ReverseSortedSet<E> implements SortedSet<E>
 	@Override
 	public SortedSet<E> subSet(E fromElement, E toElement)
 	{
-		return headSet(toElement).tailSet(fromElement);
+        SortedSet<E> head = headSet(toElement);
+        if (head.isEmpty() || comparator.compare(fromElement, head.last()) > 0)
+                return new EmptySortedSet<>(comparator);
+        return head.tailSet(fromElement);
 	}
 
 	@Override
