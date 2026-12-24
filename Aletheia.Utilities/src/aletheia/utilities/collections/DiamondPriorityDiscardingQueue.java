@@ -290,7 +290,7 @@ public class DiamondPriorityDiscardingQueue<E> implements Queue<E>
 		int i = 0;
 		while (true)
 		{
-			if (i <= ((1 << height) - 1))
+			if (i < ((1 << height) - 1))
 			{
 				E l = 2 * i + 1 < size ? heap.get(2 * i + 1) : null;
 				E r = 2 * i + 2 < size ? heap.get(2 * i + 2) : null;
@@ -317,7 +317,7 @@ public class DiamondPriorityDiscardingQueue<E> implements Queue<E>
 				if (j >= size)
 					break;
 				E e_ = heap.get(j);
-				if (comparator.compare(e, e_) >= 0)
+				if (comparator.compare(t, e_) <= 0)
 					break;
 				set(i, e_);
 				i = j;
