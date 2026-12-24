@@ -110,7 +110,7 @@ public abstract class AbstractCombinedCloseableSortedSet<E> extends AbstractComb
 			@Override
 			protected CloseableSortedSet<E> getBack()
 			{
-				return getBack().headSet(toElement);
+				return AbstractCombinedCloseableSortedSet.this.getBack().headSet(toElement);
 			}
 		};
 	}
@@ -126,7 +126,7 @@ public abstract class AbstractCombinedCloseableSortedSet<E> extends AbstractComb
 			@Override
 			protected CloseableSortedSet<E> getBack()
 			{
-				return getBack().subSet(fromElement, toElement);
+				return AbstractCombinedCloseableSortedSet.this.getBack().subSet(fromElement, toElement);
 			}
 		};
 	}
@@ -142,7 +142,7 @@ public abstract class AbstractCombinedCloseableSortedSet<E> extends AbstractComb
 			@Override
 			protected CloseableSortedSet<E> getBack()
 			{
-				return getBack().tailSet(fromElement);
+				return AbstractCombinedCloseableSortedSet.this.getBack().tailSet(fromElement);
 			}
 		};
 	}

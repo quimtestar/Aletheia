@@ -107,7 +107,7 @@ public abstract class AbstractCombinedSortedSet<E> extends AbstractCombinedSetSo
 			@Override
 			protected SortedSet<E> getBack()
 			{
-				return getBack().headSet(toElement);
+				return AbstractCombinedSortedSet.this.getBack().headSet(toElement);
 			}
 		};
 	}
@@ -123,7 +123,7 @@ public abstract class AbstractCombinedSortedSet<E> extends AbstractCombinedSetSo
 			@Override
 			protected SortedSet<E> getBack()
 			{
-				return getBack().subSet(fromElement, toElement);
+				return AbstractCombinedSortedSet.this.getBack().subSet(fromElement, toElement);
 			}
 		};
 	}
@@ -139,7 +139,7 @@ public abstract class AbstractCombinedSortedSet<E> extends AbstractCombinedSetSo
 			@Override
 			protected SortedSet<E> getBack()
 			{
-				return getBack().tailSet(fromElement);
+				return AbstractCombinedSortedSet.this.getBack().tailSet(fromElement);
 			}
 		};
 	}
