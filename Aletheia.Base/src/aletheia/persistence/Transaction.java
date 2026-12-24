@@ -188,7 +188,7 @@ public abstract class Transaction implements AutoCloseable
 			long t1 = t0;
 			while (open && (t1 - t0 < timeOut * 1000 * 1000))
 			{
-				wait(timeOut - (t1 - t0));
+				wait(timeOut - (t1 - t0) / 1000 / 1000);
 				t1 = System.nanoTime();
 			}
 		}
