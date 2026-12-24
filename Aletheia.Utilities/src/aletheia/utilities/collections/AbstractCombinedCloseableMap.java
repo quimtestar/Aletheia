@@ -20,6 +20,7 @@
 package aletheia.utilities.collections;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * An {@link AbstractCloseableMap} for {@link CloseableMap}s.
@@ -140,6 +141,23 @@ public abstract class AbstractCombinedCloseableMap<K, V> extends AbstractCombine
 		public CloseableIterator<V> iterator()
 		{
 			return new ValuesIterator(getEntrySet().iterator());
+		}
+
+		@Override
+		public boolean contains(Object o)
+		{
+			CloseableIterator<V> iterator = iterator();
+			try
+			{
+				while (iterator.hasNext())
+					if (Objects.equals(iterator.next(), o))
+						return true;
+				return false;
+			}
+			finally
+			{
+				iterator.close();
+			}
 		}
 
 	}

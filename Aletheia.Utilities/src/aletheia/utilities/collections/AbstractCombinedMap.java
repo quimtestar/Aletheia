@@ -68,7 +68,7 @@ public abstract class AbstractCombinedMap<K, V> extends AbstractReadOnlyMap<K, V
 	@Override
 	public boolean containsValue(Object value)
 	{
-		return front.containsValue(value) || getBack().containsValue(getBack());
+		return values().contains(value);
 	}
 
 	protected class EntrySet extends AbstractSet<Entry<K, V>>
