@@ -302,7 +302,7 @@ public class MiscUtilities
 
 	/**
 	 * The value of a particular bit of a long integer as a boolean. Bit zero
-	 * being the least significant.
+	 * being the most significant.
 	 */
 	private static boolean bitAt(long x, int i)
 	{
@@ -311,11 +311,11 @@ public class MiscUtilities
 
 	/**
 	 * The value of a particular bit of a {@link UUID} as a boolean. Bit zero
-	 * being the least significant.
+	 * being the most significant.
 	 */
 	public static boolean bitAt(UUID uuid, int i)
 	{
-		if ((i < 0) || (i > uuidBitLength))
+		if ((i < 0) || (i >= uuidBitLength))
 			throw new IndexOutOfBoundsException();
 		if (i < Long.SIZE)
 			return bitAt(uuid.getMostSignificantBits(), i);
@@ -325,7 +325,7 @@ public class MiscUtilities
 
 	/**
 	 * First bit position that differs between two {@link UUID}s. Bit zero being
-	 * the least significant.
+	 * the most significant.
 	 */
 	public static int firstDifferentBit(UUID uuid1, UUID uuid2)
 	{
@@ -415,7 +415,7 @@ public class MiscUtilities
 		String[] units = new String[]
 		{ "B", "KiB", "MiB", "GiB" };
 		float value = size;
-		int m = (int) (Math.log(value) / Math.log(1 << 10));
+		int m = size != 0? (int) (Math.log(Math.abs(value)) / Math.log(1 << 10)): 0;
 		if (m >= units.length)
 			m = units.length - 1;
 		value /= 1 << (10 * m);
