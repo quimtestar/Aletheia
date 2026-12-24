@@ -126,13 +126,14 @@ public class ReverseSortedSet<E> implements SortedSet<E>
 	public <T> T[] toArray(T[] a)
 	{
 		T[] b = inner.toArray(a);
-		for (int i = 0; i < b.length / 2; i++)
+		int n = size();
+		for (int i = 0; i < n / 2; i++)
 		{
 			T o = b[i];
-			b[i] = b[b.length - 1 - i];
-			b[b.length - 1 - i] = o;
+			b[i] = b[n - 1 - i];
+			b[n - 1 - i] = o;
 		}
-		return a;
+		return b;
 	}
 
 	@Override
