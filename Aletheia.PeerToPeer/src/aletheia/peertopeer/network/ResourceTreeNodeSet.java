@@ -755,10 +755,12 @@ public class ResourceTreeNodeSet
 						resourceMetadataProtocol.skip(in);
 						uuidProtocol.skip(in);
 						nullableInetSocketAddressProtocol.skip(in);
+						break;
 					}
 					default:
 						throw new Error();
 					}
+					break;
 				}
 				case RemoveUp:
 					break;
@@ -767,6 +769,7 @@ public class ResourceTreeNodeSet
 					resourceMetadataProtocol.skip(in);
 					uuidProtocol.skip(in);
 					nullableInetSocketAddressProtocol.skip(in);
+					break;
 				}
 				case RemoveNextLocation:
 					break;
