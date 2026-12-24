@@ -278,9 +278,18 @@ public class StatementAuthoritySignature implements Exportable
 	@Override
 	public boolean equals(Object obj)
 	{
+		if (this == obj)
+			return true;
 		if (!(obj instanceof StatementAuthoritySignature))
 			return false;
-		return getEntity().equals(obj);
+		StatementAuthoritySignature other = (StatementAuthoritySignature) obj;
+		return getSignatureUuid().equals(other.getSignatureUuid());
+	}
+
+	@Override
+	public int hashCode()
+	{
+		return getSignatureUuid().hashCode();
 	}
 
 	public boolean isValid()
