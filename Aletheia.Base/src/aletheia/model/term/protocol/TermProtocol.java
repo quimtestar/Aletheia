@@ -366,8 +366,10 @@ public class TermProtocol extends PersistentExportableProtocol<Term>
 		case _ProjectedCastTypeTerm:
 		case _UnprojectedCastTypeTerm:
 			skipProjectionCastTypeTerm(in);
+			break;
 		case _FoldingCastTypeTerm:
 			skipFoldingCastTypeTerm(in);
+			break;
 		default:
 			throw new ProtocolException();
 
