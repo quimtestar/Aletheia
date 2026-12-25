@@ -1342,17 +1342,17 @@ public class ContextJTreeModel extends PersistentTreeModel
 								if (node__ != null)
 									nodeChanged(node__.getConsequentNode());
 							}
-							if (user instanceof Declaration)
+						}
+						else if (user instanceof Declaration)
+						{
+							Declaration dec = (Declaration) user;
+							for (UnfoldingContext unf : dec.unfoldingContexts(transaction))
 							{
-								Declaration dec = (Declaration) user;
-								for (UnfoldingContext unf : dec.unfoldingContexts(transaction))
+								ContextSorterContextJTreeNode node__ = (ContextSorterContextJTreeNode) nodeMap.cachedByStatement(unf);
+								if (node__ != null)
 								{
-									ContextSorterContextJTreeNode node__ = (ContextSorterContextJTreeNode) nodeMap.cachedByStatement(unf);
-									if (node__ != null)
-									{
-										if (unf.getConsequent().isFreeVariable(statement.getVariable()) || unf.getConsequent().equals(statement.getTerm()))
-											nodeChanged(node__.getConsequentNode());
-									}
+									if (unf.getConsequent().isFreeVariable(statement.getVariable()) || unf.getConsequent().equals(statement.getTerm()))
+										nodeChanged(node__.getConsequentNode());
 								}
 							}
 						}
