@@ -354,7 +354,8 @@ public abstract class AletheiaCliConsole implements CommandSource
 		{
 			getErr().println("Warning: echo not disabled!");
 			getOut().print("Enter passphrase: ");
-			return readLine().toCharArray();
+			String line = readLine();
+			return line == null ? null : line.toCharArray();
 		}
 
 		@Override
