@@ -67,7 +67,7 @@ public interface DescendantContextsByConsequent extends PersistenceManagerDataSt
 		@Override
 		public PersistenceManager getPersistenceManager()
 		{
-			return getPersistenceManager();
+			return transaction.getPersistenceManager();
 		}
 
 		@Override

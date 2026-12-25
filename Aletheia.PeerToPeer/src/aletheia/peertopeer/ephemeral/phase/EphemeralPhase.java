@@ -172,7 +172,7 @@ public class EphemeralPhase extends SubRootPhase
 					return true;
 				if (!super.equals(obj) || (getClass() != obj.getClass()))
 					return false;
-				ObtainRootContextsCommand other = (ObtainRootContextsCommand) obj;
+				TransmitRootContextsCommand other = (TransmitRootContextsCommand) obj;
 				if (!getOuterType().equals(other.getOuterType()))
 					return false;
 				if (uuids == null)

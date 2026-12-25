@@ -42,7 +42,7 @@ public class DummyMapSortedSet<E> extends DummyMapSet<E> implements SortedSet<E>
 		@Override
 		protected SortedSet<E> getSet()
 		{
-			return getSet();
+			return (SortedSet<E>) super.getSet();
 		}
 
 		@Override
