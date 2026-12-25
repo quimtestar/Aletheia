@@ -132,7 +132,7 @@ public class Hook implements Exportable
 
 	public static long computePriority(Date date, int failedConnectionAttempts)
 	{
-		return -date.getTime() + failedConnectionAttempts * 1000 * 60 * 60 * 24;
+		return -date.getTime() + (long) failedConnectionAttempts * 1000 * 60 * 60 * 24;
 	}
 
 	protected long computePriority()
