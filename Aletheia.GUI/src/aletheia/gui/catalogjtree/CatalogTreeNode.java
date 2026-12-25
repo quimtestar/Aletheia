@@ -253,8 +253,10 @@ public abstract class CatalogTreeNode implements TreeNode
 		cleanRenderer();
 		if (refChildren != null)
 		{
-			for (SubCatalogTreeNode node : refChildren.get().list)
-				node.cleanRenderers();
+			ModifiableChildrenData children = refChildren.get();
+			if (children != null)
+				for (SubCatalogTreeNode node : children.list)
+					node.cleanRenderers();
 		}
 	}
 
