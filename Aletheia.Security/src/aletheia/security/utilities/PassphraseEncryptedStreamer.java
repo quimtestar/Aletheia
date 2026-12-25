@@ -194,11 +194,11 @@ public class PassphraseEncryptedStreamer
 			cipher.init(Cipher.DECRYPT_MODE, secretKey, new IvParameterSpec(iv));
 			CipherInputStream cin = new CipherInputStream(in, cipher);
 			byte[] testBytes = new byte[testLength];
-			cin.read(testBytes);
+			cin.readNBytes(testBytes, 0, testBytes.length);
 			MessageDigest messageDigest = MessageDigest.getInstance(messageDigestAlgorithm);
 			byte[] digest = messageDigest.digest(testBytes);
 			byte[] digest_ = new byte[digest.length];
-			cin.read(digest_);
+			cin.readNBytes(digest_, 0, digest_.length);
 			if (!Arrays.equals(digest, digest_))
 				throw new BadPassphraseException();
 			return cin;
