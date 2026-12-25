@@ -115,7 +115,7 @@ public class SimpleAletheiaJFrame extends MainAletheiaJFrame
 				{
 					byte[] bytes = new byte[8];
 					new Random().nextBytes(bytes);
-					String randomName = Base64.getEncoder().encodeToString(bytes).substring(0, 10);
+					String randomName = Base64.getUrlEncoder().encodeToString(bytes).substring(0, 10);
 					matcher.appendReplacement(buffer, randomName);
 					break;
 				}
