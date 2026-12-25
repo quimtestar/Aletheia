@@ -138,7 +138,7 @@ public class DelegateTreeModel extends PersistentTreeModel
 			return new Enumeration<>()
 			{
 
-				boolean hasNext = true;
+				boolean hasNext = getChildCount() > 0;
 
 				@Override
 				public boolean hasMoreElements()
@@ -150,7 +150,10 @@ public class DelegateTreeModel extends PersistentTreeModel
 				public DelegateTreeModelBranchRootNode nextElement()
 				{
 					if (hasNext)
+					{
+						hasNext = false;
 						return getDelegateTreeModelBranchRootNode();
+					}
 					else
 						throw new NoSuchElementException();
 				}
@@ -182,7 +185,7 @@ public class DelegateTreeModel extends PersistentTreeModel
 		@Override
 		public int getIndex(TreeNode node)
 		{
-			if (node.equals(getRoot()))
+			if (node instanceof DelegateTreeModelBranchRootNode)
 				return 0;
 			else
 				return -1;
@@ -241,6 +244,7 @@ public class DelegateTreeModel extends PersistentTreeModel
 			try
 			{
 				delegateTreeRootNode = statementAuthority.getDelegateTreeRootNode(transaction);
+				delegateTreeRootNodeRef = new SoftReference<>(delegateTreeRootNode);
 			}
 			finally
 			{
