@@ -112,7 +112,7 @@ public abstract class AletheiaCliConsole implements CommandSource
 	@Override
 	public PrintStream getErrB()
 	{
-		return getErrB();
+		return getErr();
 	}
 
 	@Override
