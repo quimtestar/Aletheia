@@ -638,9 +638,11 @@ public abstract class AbstractCommandFactory<C extends Command, E>
 		{
 			return null;
 		}
-		if (!directory.isDirectory())
+		if (directory == null || !directory.isDirectory())
 			return null;
 		File[] files = directory.listFiles((File f) -> f.getName().startsWith(prefix));
+		if (files == null)
+			return null;
 		Arrays.sort(files);
 		return new CompletionSet(prefix, new BijectionCollection<>(new Bijection<File, Completion>()
 		{
