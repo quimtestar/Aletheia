@@ -316,6 +316,9 @@ public abstract class AletheiaCliConsole implements CommandSource
 
 		private final BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
 
+		private final PrintStream systemOut = System.out;
+		private final PrintStream systemErr = System.err;
+
 		private StdIO(PersistenceManager persistenceManager)
 		{
 			super(persistenceManager);
@@ -360,13 +363,13 @@ public abstract class AletheiaCliConsole implements CommandSource
 			super.consoleFile(file);
 			if (file == null)
 			{
-				System.setOut(System.out);
-				System.setErr(System.err);
+				System.setOut(systemOut);
+				System.setErr(systemErr);
 			}
 			else
 			{
-				System.setOut(new TeePrintStream(System.out, new PrintStream(new WriterOutputStream(getConsolePrintWriter()), true)));
-				System.setErr(new TeePrintStream(System.err, new PrintStream(new WriterOutputStream(getConsolePrintWriter()), true)));
+				System.setOut(new TeePrintStream(systemOut, new PrintStream(new WriterOutputStream(getConsolePrintWriter()), true)));
+				System.setErr(new TeePrintStream(systemErr, new PrintStream(new WriterOutputStream(getConsolePrintWriter()), true)));
 			}
 		}
 
