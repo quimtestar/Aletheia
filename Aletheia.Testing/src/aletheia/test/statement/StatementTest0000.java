@@ -17,7 +17,7 @@
  * along with the Aletheia Proof Assistant. If not, see
  * <http://www.gnu.org/licenses/>.
  *******************************************************************************/
-package aletheia.test.unsorted;
+package aletheia.test.statement;
 
 import java.util.Stack;
 
@@ -34,11 +34,11 @@ import aletheia.persistence.Transaction;
 import aletheia.persistence.berkeleydb.BerkeleyDBPersistenceManager;
 import aletheia.test.TransactionalBerkeleyDBPersistenceManagerTest;
 
-public class UnsortedTest0007 extends TransactionalBerkeleyDBPersistenceManagerTest
+public class StatementTest0000 extends TransactionalBerkeleyDBPersistenceManagerTest
 {
 	private static final Logger logger = LoggerManager.instance.logger();
 
-	public UnsortedTest0007()
+	public StatementTest0000()
 	{
 		super();
 	}
