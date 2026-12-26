@@ -16,7 +16,10 @@ import org.apache.logging.log4j.Logger;
 
 import aletheia.log4j.LoggerManager;
 import aletheia.model.statement.Context;
+import aletheia.model.statement.Declaration;
+import aletheia.model.statement.Specialization;
 import aletheia.model.statement.Statement;
+import aletheia.model.statement.UnfoldingContext;
 import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.berkeleydb.BerkeleyDBPersistenceManager;
@@ -30,6 +33,28 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 	public StatementTest0001()
 	{
 		super();
+	}
+
+	private void checkStatementUuidDependencies(Statement statement) throws Exception
+	{
+		Set<UUID> uuids = statement.getTerm().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid).collect(Collectors.toSet());
+		if (statement instanceof UnfoldingContext)
+			uuids.add(((UnfoldingContext) statement).getDeclarationUuid());
+		else if (statement instanceof Declaration)
+		{
+			((Declaration) statement).getValue().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid)
+					.collect(Collectors.toCollection(() -> uuids));
+			uuids.add(((Declaration) statement).getValueProofUuid());
+		}
+		else if (statement instanceof Specialization)
+		{
+			uuids.add(((Specialization) statement).getGeneralUuid());
+			((Specialization) statement).getInstance().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid)
+					.collect(Collectors.toCollection(() -> uuids));
+			uuids.add(((Specialization) statement).getInstanceProofUuid());
+		}
+		if (!uuids.equals(statement.getUuidDependencies()))
+			throw new Exception(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
 	}
 
 	@Override
@@ -53,6 +78,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			if (!proved.contains(uuid))
 			{
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
+				checkStatementUuidDependencies(statement);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
