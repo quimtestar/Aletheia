@@ -35,23 +35,21 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		super();
 	}
 
-	private void checkStatementUuidDependencies(Statement statement) throws Exception
+	private void checkUuidDependencies(Statement statement) throws Exception
 	{
 		Set<UUID> uuids = statement.getTerm().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid).collect(Collectors.toSet());
-		if (statement instanceof UnfoldingContext)
-			uuids.add(((UnfoldingContext) statement).getDeclarationUuid());
-		else if (statement instanceof Declaration)
+		if (statement instanceof UnfoldingContext unfoldingContext)
+			uuids.add(unfoldingContext.getDeclarationUuid());
+		else if (statement instanceof Declaration declaration)
 		{
-			((Declaration) statement).getValue().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid)
-					.collect(Collectors.toCollection(() -> uuids));
-			uuids.add(((Declaration) statement).getValueProofUuid());
+			declaration.getValue().freeIdentifiableVariables().forEach(v -> uuids.add(v.getUuid()));
+			uuids.add(declaration.getValueProofUuid());
 		}
-		else if (statement instanceof Specialization)
+		else if (statement instanceof Specialization specialization)
 		{
-			uuids.add(((Specialization) statement).getGeneralUuid());
-			((Specialization) statement).getInstance().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid)
-					.collect(Collectors.toCollection(() -> uuids));
-			uuids.add(((Specialization) statement).getInstanceProofUuid());
+			uuids.add(specialization.getGeneralUuid());
+			specialization.getInstance().freeIdentifiableVariables().forEach(v -> uuids.add(v.getUuid()));
+			uuids.add(specialization.getInstanceProofUuid());
 		}
 		if (!uuids.equals(statement.getUuidDependencies()))
 			throw new Exception(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
@@ -78,7 +76,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			if (!proved.contains(uuid))
 			{
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
-				checkStatementUuidDependencies(statement);
+				checkUuidDependencies(statement);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
