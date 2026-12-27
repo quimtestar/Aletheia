@@ -87,6 +87,47 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Context %s: consequent not matching", context.getUuid()));
 	}
 
+	private void checkCastFree(Statement statement) throws Exception
+	{
+		if (!statement.getTerm().castFree())
+			throw new Exception(String.format("Statement %s: term is not cast free", statement.getUuid()));
+		if (statement instanceof Declaration declaration)
+		{
+			if (!declaration.getValue().castFree())
+				throw new Exception(String.format("Declaration %s: value is not cast free", declaration.getUuid()));
+		}
+		else if (statement instanceof Specialization specialization)
+		{
+			if (!specialization.getInstance().castFree())
+				throw new Exception(String.format("Specialization %s: instance is not cast free", specialization.getUuid()));
+		}
+	}
+
+	private void checkDeclarationConsistency(Transaction transaction, Declaration declaration) throws Exception
+	{
+		if (!declaration.getValue().getType().equals(declaration.getTerm()))
+			throw new Exception(String.format("Declaration %s: value type not matching", declaration.getUuid()));
+		if (!declaration.getValue().getType().equals(declaration.getValueProof(transaction).getTerm()))
+			throw new Exception(String.format("Declaration %s: value proof not matching", declaration.getUuid()));
+	}
+
+	private void checkSpecializationConsistency(Transaction transaction, Specialization specialization) throws Exception
+	{
+		Term composed;
+		try
+		{
+			composed = specialization.getGeneral(transaction).getTerm().compose(specialization.getInstance()).unproject();
+		}
+		catch (Term.ComposeTypeException e)
+		{
+			throw new Exception(String.format("Specialization %s: general can't be composed with instance", specialization.getUuid()), e);
+		}
+		if (!composed.equals(specialization.getTerm()))
+			throw new Exception(String.format("Specialization %s: term doesn't match general composed with instance", specialization.getUuid()));
+		if (!specialization.getInstance().getType().equals(specialization.getInstanceProof(transaction).getTerm()))
+			throw new Exception(String.format("Specialization %s: instance proof not matching", specialization.getUuid()));
+	}
+
 	@Override
 	protected void run(BerkeleyDBPersistenceManager persistenceManager, Transaction transaction) throws Exception
 	{
@@ -115,8 +156,13 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
 				checkUuidDependencies(statement);
 				checkDependencyVisibility(contextUuidMap, statement);
+				checkCastFree(statement);
 				if (statement instanceof Context context)
 					checkContextInnerConsistency(transaction, context);
+				else if (statement instanceof Declaration declaration)
+					checkDeclarationConsistency(transaction, declaration);
+				else if (statement instanceof Specialization specialization)
+					checkSpecializationConsistency(transaction, specialization);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
