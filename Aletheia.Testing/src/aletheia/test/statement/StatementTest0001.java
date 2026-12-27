@@ -128,6 +128,20 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Specialization %s: instance proof not matching", specialization.getUuid()));
 	}
 
+	private void checkStatement(Transaction transaction, Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
+	{
+		checkUuidDependencies(statement);
+		checkDependencyVisibility(contextUuidMap, statement);
+		checkCastFree(statement);
+		if (statement instanceof Context context)
+			checkContextInnerConsistency(transaction, context);
+		else if (statement instanceof Declaration declaration)
+			checkDeclarationConsistency(transaction, declaration);
+		else if (statement instanceof Specialization specialization)
+			checkSpecializationConsistency(transaction, specialization);
+
+	}
+
 	@Override
 	protected void run(BerkeleyDBPersistenceManager persistenceManager, Transaction transaction) throws Exception
 	{
@@ -154,15 +168,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			if (!proved.contains(uuid))
 			{
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
-				checkUuidDependencies(statement);
-				checkDependencyVisibility(contextUuidMap, statement);
-				checkCastFree(statement);
-				if (statement instanceof Context context)
-					checkContextInnerConsistency(transaction, context);
-				else if (statement instanceof Declaration declaration)
-					checkDeclarationConsistency(transaction, declaration);
-				else if (statement instanceof Specialization specialization)
-					checkSpecializationConsistency(transaction, specialization);
+				checkStatement(transaction, contextUuidMap, statement);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
