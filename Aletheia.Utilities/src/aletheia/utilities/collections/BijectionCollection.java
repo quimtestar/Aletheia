@@ -118,7 +118,14 @@ public class BijectionCollection<I, O> extends AbstractCollection<O>
 	@Override
 	public boolean containsAll(Collection<?> c)
 	{
-		return inner.containsAll(c);
+		try
+		{
+			return inner.containsAll(new BijectionCollection<>(invertBijection(bijection), BijectionCollection.<O> extractedCollection(c)));
+		}
+		catch (ClassCastException e)
+		{
+			return false;
+		}
 	}
 
 	@Override
