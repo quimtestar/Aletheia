@@ -168,6 +168,12 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Specialization %s: instance proof not matching", specialization.getUuid()));
 	}
 
+	private void checkAssumptionConsistency(Transaction transaction, Assumption assumption) throws Exception
+	{
+		if (!assumption.getContext(transaction).assumptions(transaction).contains(assumption))
+			throw new Exception(String.format("Assumption %s: not in the assumption list of its context", assumption.getUuid()));
+	}
+
 	private void checkStatement(Transaction transaction, Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
 	{
 		checkUuidDependencies(statement);
@@ -180,7 +186,8 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			checkDeclarationConsistency(transaction, declaration);
 		else if (statement instanceof Specialization specialization)
 			checkSpecializationConsistency(transaction, specialization);
-
+		else if (statement instanceof Assumption assumption)
+			checkAssumptionConsistency(transaction, assumption);
 	}
 
 	@Override
