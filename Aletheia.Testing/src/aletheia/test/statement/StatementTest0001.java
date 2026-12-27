@@ -16,12 +16,16 @@ import java.util.stream.Stream;
 import org.apache.logging.log4j.Logger;
 
 import aletheia.log4j.LoggerManager;
+import aletheia.model.statement.Assumption;
 import aletheia.model.statement.Context;
 import aletheia.model.statement.Declaration;
 import aletheia.model.statement.Specialization;
 import aletheia.model.statement.Statement;
 import aletheia.model.statement.UnfoldingContext;
+import aletheia.model.term.FunctionTerm;
 import aletheia.model.term.IdentifiableVariableTerm;
+import aletheia.model.term.ParameterVariableTerm;
+import aletheia.model.term.Term;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.berkeleydb.BerkeleyDBPersistenceManager;
 import aletheia.test.TransactionalBerkeleyDBPersistenceManagerTest;
@@ -64,6 +68,25 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 				throw new Exception(String.format("Statement %s: dependency %s not visible", statement.getUuid(), dep));
 	}
 
+	private void checkContextInnerConsistency(Transaction transaction, Context context) throws Exception
+	{
+		Term term = context.getInnerTerm(transaction).unproject();
+		for (Assumption assumption : context.assumptions(transaction))
+		{
+			if (term instanceof FunctionTerm functionTerm)
+			{
+				ParameterVariableTerm var = functionTerm.getParameter();
+				if (!var.getType().equals(assumption.getTerm()))
+					throw new Exception(String.format("Context %s: assumption %s doesn't match its parameter", context.getUuid(), assumption.getUuid()));
+				term = functionTerm.getBody().replace(var, assumption.getVariable());
+			}
+			else
+				throw new Exception(String.format("Context %s: assumption %s has no matching parameter", context.getUuid(), assumption.getUuid()));
+		}
+		if (!term.equals(context.getConsequent()))
+			throw new Exception(String.format("Context %s: consequent not matching", context.getUuid()));
+	}
+
 	@Override
 	protected void run(BerkeleyDBPersistenceManager persistenceManager, Transaction transaction) throws Exception
 	{
@@ -92,6 +115,8 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
 				checkUuidDependencies(statement);
 				checkDependencyVisibility(contextUuidMap, statement);
+				if (statement instanceof Context context)
+					checkContextInnerConsistency(transaction, context);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
