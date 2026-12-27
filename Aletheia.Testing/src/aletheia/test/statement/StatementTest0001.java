@@ -37,6 +37,21 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 {
 	private static final Logger logger = LoggerManager.instance.logger();
 
+	public static class SanityCheckException extends Exception
+	{
+		private static final long serialVersionUID = 1L;
+
+		private SanityCheckException(String message)
+		{
+			super(message);
+		}
+
+		private SanityCheckException(String message, Throwable cause)
+		{
+			super(message, cause);
+		}
+	}
+
 	private static final int termCacheSize = 100000;
 
 	private final Map<UUID, Term> termCache = new LinkedHashMap<>(16, 0.75f, true)
@@ -60,7 +75,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		return termCache.computeIfAbsent(uuid, u -> persistenceManager.getStatement(transaction, u).getTerm());
 	}
 
-	private void checkUuidDependencies(Statement statement) throws Exception
+	private void checkUuidDependencies(Statement statement) throws SanityCheckException
 	{
 		Set<UUID> uuids = statement.getTerm().freeIdentifiableVariables().stream().map(IdentifiableVariableTerm::getUuid).collect(Collectors.toSet());
 		if (statement instanceof UnfoldingContext unfoldingContext)
@@ -77,40 +92,40 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			uuids.add(specialization.getInstanceProofUuid());
 		}
 		if (!uuids.equals(statement.getUuidDependencies()))
-			throw new Exception(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
+			throw new SanityCheckException(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
 	}
 
-	private static Set<UUID> ancestorsSet(Map<UUID, UUID> contextUuidMap, UUID contextUuid) throws Exception
+	private static Set<UUID> ancestorsSet(Map<UUID, UUID> contextUuidMap, UUID contextUuid) throws SanityCheckException
 	{
 		Set<UUID> ancestors = new HashSet<>();
 		for (UUID uuid = contextUuid; uuid != null; uuid = contextUuidMap.get(uuid))
 		{
 			if (!contextUuidMap.containsKey(uuid))
-				throw new Exception(String.format("Context %s doesn't exist", uuid));
+				throw new SanityCheckException(String.format("Context %s doesn't exist", uuid));
 			if (!ancestors.add(uuid))
-				throw new Exception(String.format("Context %s is an ancestor of itself", uuid));
+				throw new SanityCheckException(String.format("Context %s is an ancestor of itself", uuid));
 		}
 		return ancestors;
 	}
 
-	private void checkDependencyVisibility(Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
+	private void checkDependencyVisibility(Map<UUID, UUID> contextUuidMap, Statement statement) throws SanityCheckException
 	{
 		Set<UUID> ancestors = ancestorsSet(contextUuidMap, statement.getContextUuid());
 		for (UUID dep : statement.getUuidDependencies())
 			if (!ancestors.contains(contextUuidMap.get(dep)))
-				throw new Exception(String.format("Statement %s: dependency %s not visible", statement.getUuid(), dep));
+				throw new SanityCheckException(String.format("Statement %s: dependency %s not visible", statement.getUuid(), dep));
 	}
 
-	private void checkVariableTypes(Transaction transaction, Statement statement, Term term) throws Exception
+	private void checkVariableTypes(Transaction transaction, Statement statement, Term term) throws SanityCheckException
 	{
 		for (IdentifiableVariableTerm variable : term.freeIdentifiableVariables())
 		{
 			if (!variable.getType().equals(statementTerm(statement.getPersistenceManager(), transaction, variable.getUuid())))
-				throw new Exception(String.format("Statement %s: type of variable %s not matching", statement.getUuid(), variable.getUuid()));
+				throw new SanityCheckException(String.format("Statement %s: type of variable %s not matching", statement.getUuid(), variable.getUuid()));
 		}
 	}
 
-	private void checkVariableTypes(Transaction transaction, Statement statement) throws Exception
+	private void checkVariableTypes(Transaction transaction, Statement statement) throws SanityCheckException
 	{
 		checkVariableTypes(transaction, statement, statement.getTerm());
 		if (statement instanceof Declaration declaration)
@@ -119,23 +134,23 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			checkVariableTypes(transaction, statement, specialization.getInstance());
 	}
 
-	private void checkCastFree(Statement statement) throws Exception
+	private void checkCastFree(Statement statement) throws SanityCheckException
 	{
 		if (!statement.getTerm().castFree())
-			throw new Exception(String.format("Statement %s: term is not cast free", statement.getUuid()));
+			throw new SanityCheckException(String.format("Statement %s: term is not cast free", statement.getUuid()));
 		if (statement instanceof Declaration declaration)
 		{
 			if (!declaration.getValue().castFree())
-				throw new Exception(String.format("Declaration %s: value is not cast free", declaration.getUuid()));
+				throw new SanityCheckException(String.format("Declaration %s: value is not cast free", declaration.getUuid()));
 		}
 		else if (statement instanceof Specialization specialization)
 		{
 			if (!specialization.getInstance().castFree())
-				throw new Exception(String.format("Specialization %s: instance is not cast free", specialization.getUuid()));
+				throw new SanityCheckException(String.format("Specialization %s: instance is not cast free", specialization.getUuid()));
 		}
 	}
 
-	private void checkContextInnerConsistency(Transaction transaction, Context context) throws Exception
+	private void checkContextInnerConsistency(Transaction transaction, Context context) throws SanityCheckException, Term.TypeException
 	{
 		Term term = context.getInnerTerm(transaction).unproject();
 		for (Assumption assumption : context.assumptions(transaction))
@@ -144,25 +159,26 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			{
 				ParameterVariableTerm var = functionTerm.getParameter();
 				if (!var.getType().equals(assumption.getTerm()))
-					throw new Exception(String.format("Context %s: assumption %s doesn't match its parameter", context.getUuid(), assumption.getUuid()));
+					throw new SanityCheckException(
+							String.format("Context %s: assumption %s doesn't match its parameter", context.getUuid(), assumption.getUuid()));
 				term = functionTerm.getBody().replace(var, assumption.getVariable());
 			}
 			else
-				throw new Exception(String.format("Context %s: assumption %s has no matching parameter", context.getUuid(), assumption.getUuid()));
+				throw new SanityCheckException(String.format("Context %s: assumption %s has no matching parameter", context.getUuid(), assumption.getUuid()));
 		}
 		if (!term.equals(context.getConsequent()))
-			throw new Exception(String.format("Context %s: consequent not matching", context.getUuid()));
+			throw new SanityCheckException(String.format("Context %s: consequent not matching", context.getUuid()));
 	}
 
-	private void checkDeclarationConsistency(Transaction transaction, Declaration declaration) throws Exception
+	private void checkDeclarationConsistency(Transaction transaction, Declaration declaration) throws SanityCheckException
 	{
 		if (!declaration.getValue().getType().equals(declaration.getTerm()))
-			throw new Exception(String.format("Declaration %s: value type not matching", declaration.getUuid()));
+			throw new SanityCheckException(String.format("Declaration %s: value type not matching", declaration.getUuid()));
 		if (!declaration.getValue().getType().equals(statementTerm(declaration.getPersistenceManager(), transaction, declaration.getValueProofUuid())))
-			throw new Exception(String.format("Declaration %s: value proof not matching", declaration.getUuid()));
+			throw new SanityCheckException(String.format("Declaration %s: value proof not matching", declaration.getUuid()));
 	}
 
-	private void checkSpecializationConsistency(Transaction transaction, Specialization specialization) throws Exception
+	private void checkSpecializationConsistency(Transaction transaction, Specialization specialization) throws SanityCheckException, Term.TypeException
 	{
 		Term composed;
 		try
@@ -172,28 +188,28 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		}
 		catch (Term.ComposeTypeException e)
 		{
-			throw new Exception(String.format("Specialization %s: general can't be composed with instance", specialization.getUuid()), e);
+			throw new SanityCheckException(String.format("Specialization %s: general can't be composed with instance", specialization.getUuid()), e);
 		}
 		if (!composed.equals(specialization.getTerm()))
-			throw new Exception(String.format("Specialization %s: term doesn't match general composed with instance", specialization.getUuid()));
+			throw new SanityCheckException(String.format("Specialization %s: term doesn't match general composed with instance", specialization.getUuid()));
 		if (!specialization.getInstance().getType()
 				.equals(statementTerm(specialization.getPersistenceManager(), transaction, specialization.getInstanceProofUuid())))
-			throw new Exception(String.format("Specialization %s: instance proof not matching", specialization.getUuid()));
+			throw new SanityCheckException(String.format("Specialization %s: instance proof not matching", specialization.getUuid()));
 	}
 
-	private void checkAssumptionConsistency(Transaction transaction, Assumption assumption) throws Exception
+	private void checkAssumptionConsistency(Transaction transaction, Assumption assumption) throws SanityCheckException
 	{
 		if (!assumption.getContext(transaction).assumptions(transaction).contains(assumption))
-			throw new Exception(String.format("Assumption %s: not in the assumption list of its context", assumption.getUuid()));
+			throw new SanityCheckException(String.format("Assumption %s: not in the assumption list of its context", assumption.getUuid()));
 	}
 
-	private void checkRootContexticity(Statement statement) throws Exception
+	private void checkRootContexticity(Statement statement) throws SanityCheckException
 	{
 		if ((statement.getContextUuid() == null) != (statement instanceof RootContext))
-			throw new Exception(String.format("Statement %s: must have no context if and only if it is a root context", statement.getUuid()));
+			throw new SanityCheckException(String.format("Statement %s: must have no context if and only if it is a root context", statement.getUuid()));
 	}
 
-	private void checkStatement(Transaction transaction, Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
+	private void checkStatement(Transaction transaction, Map<UUID, UUID> contextUuidMap, Statement statement) throws SanityCheckException, Term.TypeException
 	{
 		checkUuidDependencies(statement);
 		checkDependencyVisibility(contextUuidMap, statement);
@@ -258,7 +274,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 							{
 								UUID solverUuid = iterator.next().getUuid();
 								if (!visibleContexts.contains(contextUuidMap.get(solverUuid)))
-									throw new Exception(String.format("Context %s: solver %s not visible", uuid, solverUuid));
+									throw new SanityCheckException(String.format("Context %s: solver %s not visible", uuid, solverUuid));
 								if (proved.contains(solverUuid))
 								{
 									proof = true;
@@ -271,7 +287,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 				if (proof)
 				{
 					if (!statement.isProved())
-						throw new Exception(String.format("Statement %s is provable but not marked as proved", uuid));
+						throw new SanityCheckException(String.format("Statement %s is provable but not marked as proved", uuid));
 					proved.add(uuid);
 					Collection<UUID> deps = dependents.remove(uuid);
 					if (deps != null)
@@ -285,7 +301,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		Optional<Statement> discrepancy = persistenceManager.statements(transaction).values().stream().filter(s -> s.isProved())
 				.filter(s -> !proved.contains(s.getUuid())).findFirst();
 		if (discrepancy.isPresent())
-			throw new Exception(String.format("Statement %s is marked as proved but not provable", discrepancy.get().getUuid()));
+			throw new SanityCheckException(String.format("Statement %s is marked as proved but not provable", discrepancy.get().getUuid()));
 		logger.info("No discrepancies found");
 	}
 
