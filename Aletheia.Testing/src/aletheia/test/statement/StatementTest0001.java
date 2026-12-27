@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.apache.logging.log4j.Logger;
 
@@ -20,6 +19,7 @@ import aletheia.log4j.LoggerManager;
 import aletheia.model.statement.Assumption;
 import aletheia.model.statement.Context;
 import aletheia.model.statement.Declaration;
+import aletheia.model.statement.RootContext;
 import aletheia.model.statement.Specialization;
 import aletheia.model.statement.Statement;
 import aletheia.model.statement.UnfoldingContext;
@@ -80,9 +80,17 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
 	}
 
-	private static Set<UUID> ancestorsSet(Map<UUID, UUID> contextUuidMap, UUID contextUuid)
+	private static Set<UUID> ancestorsSet(Map<UUID, UUID> contextUuidMap, UUID contextUuid) throws Exception
 	{
-		return Stream.<UUID> iterate(contextUuid, contextUuidMap::containsKey, contextUuidMap::get).collect(Collectors.toSet());
+		Set<UUID> ancestors = new HashSet<>();
+		for (UUID uuid = contextUuid; uuid != null; uuid = contextUuidMap.get(uuid))
+		{
+			if (!contextUuidMap.containsKey(uuid))
+				throw new Exception(String.format("Context %s doesn't exist", uuid));
+			if (!ancestors.add(uuid))
+				throw new Exception(String.format("Context %s is an ancestor of itself", uuid));
+		}
+		return ancestors;
 	}
 
 	private void checkDependencyVisibility(Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
@@ -179,12 +187,19 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Assumption %s: not in the assumption list of its context", assumption.getUuid()));
 	}
 
+	private void checkRootContexticity(Statement statement) throws Exception
+	{
+		if ((statement.getContextUuid() == null) != (statement instanceof RootContext))
+			throw new Exception(String.format("Statement %s: must have no context if and only if it is a root context", statement.getUuid()));
+	}
+
 	private void checkStatement(Transaction transaction, Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
 	{
 		checkUuidDependencies(statement);
 		checkDependencyVisibility(contextUuidMap, statement);
 		checkVariableTypes(transaction, statement);
 		checkCastFree(statement);
+		checkRootContexticity(statement);
 		if (statement instanceof Context context)
 			checkContextInnerConsistency(transaction, context);
 		else if (statement instanceof Declaration declaration)
