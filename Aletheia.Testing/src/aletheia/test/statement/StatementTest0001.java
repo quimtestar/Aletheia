@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.logging.log4j.Logger;
 
@@ -55,12 +56,25 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
 	}
 
+	private void checkDependencyVisibility(Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
+	{
+		Set<UUID> ancestors = Stream.<UUID> iterate(statement.getContextUuid(), contextUuidMap::containsKey, contextUuidMap::get).collect(Collectors.toSet());
+		for (UUID dep : statement.getUuidDependencies())
+			if (!ancestors.contains(contextUuidMap.get(dep)))
+				throw new Exception(String.format("Statement %s: dependency %s not visible", statement.getUuid(), dep));
+	}
+
 	@Override
 	protected void run(BerkeleyDBPersistenceManager persistenceManager, Transaction transaction) throws Exception
 	{
 		logger.debug("Collecting statements");
-		Deque<UUID> stack = persistenceManager.statements(transaction).keySet().stream().map(IdentifiableVariableTerm::getUuid)
-				.collect(Collectors.toCollection(ArrayDeque::new));
+		Deque<UUID> stack = new ArrayDeque<>();
+		Map<UUID, UUID> contextUuidMap = new HashMap<>();
+		for (Statement statement : persistenceManager.statements(transaction).values())
+		{
+			stack.add(statement.getUuid());
+			contextUuidMap.put(statement.getUuid(), statement.getContextUuid());
+		}
 		Set<UUID> proved = new HashSet<>();
 		Map<UUID, Collection<UUID>> dependents = new HashMap<>();
 		logger.debug("Stack size: {}\tproved size: {}", stack.size(), proved.size());
@@ -77,6 +91,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			{
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
 				checkUuidDependencies(statement);
+				checkDependencyVisibility(contextUuidMap, statement);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
