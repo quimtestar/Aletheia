@@ -80,9 +80,14 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 			throw new Exception(String.format("Statement %s UUID dependencies not matching", statement.getUuid()));
 	}
 
+	private static Set<UUID> ancestorsSet(Map<UUID, UUID> contextUuidMap, UUID contextUuid)
+	{
+		return Stream.<UUID> iterate(contextUuid, contextUuidMap::containsKey, contextUuidMap::get).collect(Collectors.toSet());
+	}
+
 	private void checkDependencyVisibility(Map<UUID, UUID> contextUuidMap, Statement statement) throws Exception
 	{
-		Set<UUID> ancestors = Stream.<UUID> iterate(statement.getContextUuid(), contextUuidMap::containsKey, contextUuidMap::get).collect(Collectors.toSet());
+		Set<UUID> ancestors = ancestorsSet(contextUuidMap, statement.getContextUuid());
 		for (UUID dep : statement.getUuidDependencies())
 			if (!ancestors.contains(contextUuidMap.get(dep)))
 				throw new Exception(String.format("Statement %s: dependency %s not visible", statement.getUuid(), dep));
@@ -228,15 +233,17 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 						break;
 					}
 				if (proof)
-					if (statement instanceof Context)
+					if (statement instanceof Context context)
 					{
 						proof = false;
-						Context context = (Context) statement;
+						Set<UUID> visibleContexts = ancestorsSet(contextUuidMap, uuid);
 						try (CloseableIterator<Statement> iterator = context.solvers(transaction).iterator())
 						{
 							while (iterator.hasNext())
 							{
 								UUID solverUuid = iterator.next().getUuid();
+								if (!visibleContexts.contains(contextUuidMap.get(solverUuid)))
+									throw new Exception(String.format("Context %s: solver %s not visible", uuid, solverUuid));
 								if (proved.contains(solverUuid))
 								{
 									proof = true;
