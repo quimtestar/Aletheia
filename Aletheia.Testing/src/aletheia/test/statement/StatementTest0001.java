@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -26,6 +27,7 @@ import aletheia.model.term.FunctionTerm;
 import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.ParameterVariableTerm;
 import aletheia.model.term.Term;
+import aletheia.persistence.PersistenceManager;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.berkeleydb.BerkeleyDBPersistenceManager;
 import aletheia.test.TransactionalBerkeleyDBPersistenceManagerTest;
@@ -35,9 +37,27 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 {
 	private static final Logger logger = LoggerManager.instance.logger();
 
+	private static final int termCacheSize = 100000;
+
+	private final Map<UUID, Term> termCache = new LinkedHashMap<>(16, 0.75f, true)
+	{
+		private static final long serialVersionUID = 1L;
+
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<UUID, Term> eldest)
+		{
+			return size() > termCacheSize;
+		}
+	};
+
 	public StatementTest0001()
 	{
 		super();
+	}
+
+	private Term statementTerm(PersistenceManager persistenceManager, Transaction transaction, UUID uuid)
+	{
+		return termCache.computeIfAbsent(uuid, u -> persistenceManager.getStatement(transaction, u).getTerm());
 	}
 
 	private void checkUuidDependencies(Statement statement) throws Exception
@@ -72,8 +92,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 	{
 		for (IdentifiableVariableTerm variable : term.freeIdentifiableVariables())
 		{
-			Statement variableStatement = statement.getPersistenceManager().getStatement(transaction, variable.getUuid());
-			if (!variable.getType().equals(variableStatement.getTerm()))
+			if (!variable.getType().equals(statementTerm(statement.getPersistenceManager(), transaction, variable.getUuid())))
 				throw new Exception(String.format("Statement %s: type of variable %s not matching", statement.getUuid(), variable.getUuid()));
 		}
 	}
@@ -126,7 +145,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 	{
 		if (!declaration.getValue().getType().equals(declaration.getTerm()))
 			throw new Exception(String.format("Declaration %s: value type not matching", declaration.getUuid()));
-		if (!declaration.getValue().getType().equals(declaration.getValueProof(transaction).getTerm()))
+		if (!declaration.getValue().getType().equals(statementTerm(declaration.getPersistenceManager(), transaction, declaration.getValueProofUuid())))
 			throw new Exception(String.format("Declaration %s: value proof not matching", declaration.getUuid()));
 	}
 
@@ -135,7 +154,8 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		Term composed;
 		try
 		{
-			composed = specialization.getGeneral(transaction).getTerm().compose(specialization.getInstance()).unproject();
+			composed = statementTerm(specialization.getPersistenceManager(), transaction, specialization.getGeneralUuid()).compose(specialization.getInstance())
+					.unproject();
 		}
 		catch (Term.ComposeTypeException e)
 		{
@@ -143,7 +163,8 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		}
 		if (!composed.equals(specialization.getTerm()))
 			throw new Exception(String.format("Specialization %s: term doesn't match general composed with instance", specialization.getUuid()));
-		if (!specialization.getInstance().getType().equals(specialization.getInstanceProof(transaction).getTerm()))
+		if (!specialization.getInstance().getType()
+				.equals(statementTerm(specialization.getPersistenceManager(), transaction, specialization.getInstanceProofUuid())))
 			throw new Exception(String.format("Specialization %s: instance proof not matching", specialization.getUuid()));
 	}
 
@@ -175,20 +196,22 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		}
 		Set<UUID> proved = new HashSet<>();
 		Map<UUID, Collection<UUID>> dependents = new HashMap<>();
-		logger.debug("Stack size: {}\tproved size: {}", stack.size(), proved.size());
+		Set<UUID> checked = new HashSet<>();
+		logger.debug("Stack: {}\tProved: {}\tChecked: {}", stack.size(), proved.size(), checked.size());
 		long t0 = System.nanoTime();
 		while (!stack.isEmpty())
 		{
 			if (System.nanoTime() - t0 >= TimeUnit.MINUTES.toNanos(1))
 			{
-				logger.debug("Stack size: {}\tproved size: {}", stack.size(), proved.size());
+				logger.debug("Stack: {}\tProved: {}\tChecked: {}", stack.size(), proved.size(), checked.size());
 				t0 = System.nanoTime();
 			}
 			UUID uuid = stack.pop();
 			if (!proved.contains(uuid))
 			{
 				Statement statement = persistenceManager.getStatement(transaction, uuid);
-				checkStatement(transaction, contextUuidMap, statement);
+				if (checked.add(uuid))
+					checkStatement(transaction, contextUuidMap, statement);
 				boolean proof = true;
 				for (UUID dep : statement.getUuidDependencies())
 					if (!proved.contains(dep))
@@ -228,7 +251,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 				}
 			}
 		}
-		logger.debug("Stack size: {}\tproved size: {}", stack.size(), proved.size());
+		logger.debug("Stack: {}\tProved: {}\tChecked: {}", stack.size(), proved.size(), checked.size());
 		logger.debug("Checking for statements marked as proved but not provable");
 		Optional<Statement> discrepancy = persistenceManager.statements(transaction).values().stream().filter(s -> s.isProved())
 				.filter(s -> !proved.contains(s.getUuid())).findFirst();
