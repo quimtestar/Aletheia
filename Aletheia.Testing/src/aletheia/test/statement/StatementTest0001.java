@@ -68,6 +68,41 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 				throw new Exception(String.format("Statement %s: dependency %s not visible", statement.getUuid(), dep));
 	}
 
+	private void checkVariableTypes(Transaction transaction, Statement statement, Term term) throws Exception
+	{
+		for (IdentifiableVariableTerm variable : term.freeIdentifiableVariables())
+		{
+			Statement variableStatement = statement.getPersistenceManager().getStatement(transaction, variable.getUuid());
+			if (!variable.getType().equals(variableStatement.getTerm()))
+				throw new Exception(String.format("Statement %s: type of variable %s not matching", statement.getUuid(), variable.getUuid()));
+		}
+	}
+
+	private void checkVariableTypes(Transaction transaction, Statement statement) throws Exception
+	{
+		checkVariableTypes(transaction, statement, statement.getTerm());
+		if (statement instanceof Declaration declaration)
+			checkVariableTypes(transaction, statement, declaration.getValue());
+		else if (statement instanceof Specialization specialization)
+			checkVariableTypes(transaction, statement, specialization.getInstance());
+	}
+
+	private void checkCastFree(Statement statement) throws Exception
+	{
+		if (!statement.getTerm().castFree())
+			throw new Exception(String.format("Statement %s: term is not cast free", statement.getUuid()));
+		if (statement instanceof Declaration declaration)
+		{
+			if (!declaration.getValue().castFree())
+				throw new Exception(String.format("Declaration %s: value is not cast free", declaration.getUuid()));
+		}
+		else if (statement instanceof Specialization specialization)
+		{
+			if (!specialization.getInstance().castFree())
+				throw new Exception(String.format("Specialization %s: instance is not cast free", specialization.getUuid()));
+		}
+	}
+
 	private void checkContextInnerConsistency(Transaction transaction, Context context) throws Exception
 	{
 		Term term = context.getInnerTerm(transaction).unproject();
@@ -85,22 +120,6 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 		}
 		if (!term.equals(context.getConsequent()))
 			throw new Exception(String.format("Context %s: consequent not matching", context.getUuid()));
-	}
-
-	private void checkCastFree(Statement statement) throws Exception
-	{
-		if (!statement.getTerm().castFree())
-			throw new Exception(String.format("Statement %s: term is not cast free", statement.getUuid()));
-		if (statement instanceof Declaration declaration)
-		{
-			if (!declaration.getValue().castFree())
-				throw new Exception(String.format("Declaration %s: value is not cast free", declaration.getUuid()));
-		}
-		else if (statement instanceof Specialization specialization)
-		{
-			if (!specialization.getInstance().castFree())
-				throw new Exception(String.format("Specialization %s: instance is not cast free", specialization.getUuid()));
-		}
 	}
 
 	private void checkDeclarationConsistency(Transaction transaction, Declaration declaration) throws Exception
@@ -132,6 +151,7 @@ public class StatementTest0001 extends TransactionalBerkeleyDBPersistenceManager
 	{
 		checkUuidDependencies(statement);
 		checkDependencyVisibility(contextUuidMap, statement);
+		checkVariableTypes(transaction, statement);
 		checkCastFree(statement);
 		if (statement instanceof Context context)
 			checkContextInnerConsistency(transaction, context);
