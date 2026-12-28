@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!--
-    Copyright (c) 2019, 2021 Quim Testar.
+    Copyright (c) 2019, 2026 Quim Testar.
    
     This file is part of the Aletheia Proof Assistant.
    
@@ -19,32 +19,176 @@
     <http://www.gnu.org/licenses/>.
  -->
 
-<project basedir="." default="jars">
-	<target name="jars" depends="jar_gui,jar_p2pnode,jar_berkeleydb,jar_vncserver"/>
-	<target name="jar_gui">
-		<ant dir="../Aletheia.GUI" antfile="build_jar.xml" target="jar" />
-		<copy file="../Aletheia.GUI/aletheiagui.jar" todir="."/>
-	</target>
-	<target name="gui" depends="jar_gui">
-		<java jar="aletheiagui.jar" fork="true" failonerror="true"/>
-	</target>
-	<target name="jar_p2pnode">
-		<ant dir="../Aletheia.PeerToPeer" antfile="build_jar.xml" target="jar" />
-		<copy file="../Aletheia.PeerToPeer/aletheia.p2pnode.jar" todir="."/>
-	</target>
-	<target name="jar_berkeleydb">
-		<ant dir="../Aletheia.BerkeleyDB" antfile="build_jar.xml" target="jar" />
-		<copy file="../Aletheia.BerkeleyDB/berkeleydb.aletheia.tool.jar" todir="."/>
-	</target>
-	<target name="jar_vncserver">
-		<ant dir="../Aletheia.VncServer" antfile="build_jar.xml" target="jar" />
-		<copy file="../Aletheia.VncServer/aletheia.vncserver.jar" todir="."/>
-	</target>
-	<target name="cleanall">
-		<ant dir="../Aletheia.GUI" antfile="build_jar.xml" target="cleanall" />
-		<ant dir="../Aletheia.PeerToPeer" antfile="build_jar.xml" target="cleanall" />
-		<ant dir="../Aletheia.BerkeleyDB" antfile="build_jar.xml" target="cleanall" />
-		<ant dir="../Aletheia.VncServer" antfile="build_jar.xml" target="cleanall" />
-	</target>
-</project>
+<!--
+    Builds the applications' jar files from the sources of all the modules.
 
+    There is a target for each module, that depends on the modules it uses, and
+    a target for each jar file. A module's classes go to its own bin directory.
+ -->
+<project name="Aletheia" basedir=".." default="jars">
+
+    <!-- Libraries: when one is updated, its file name must be changed here. -->
+    <property name="log4j.jars" value="Aletheia.log4j/log4j-api-2.26.1.jar,Aletheia.log4j/log4j-core-2.26.1.jar"/>
+    <property name="berkeleydb.jars" value="Aletheia.BerkeleyDB/je-7.5.11.jar"/>
+    <property name="itextpdf.jars" value="Aletheia.PdfExport/itextpdf-5.5.13.1.jar"/>
+
+    <fileset id="libraries.berkeleydb" dir="." includes="${log4j.jars},${berkeleydb.jars}"/>
+    <fileset id="libraries.gui" dir="." includes="${log4j.jars},${berkeleydb.jars},${itextpdf.jars}"/>
+
+    <!-- Ant silently ignores the files of a fileset that don't exist, so that must be checked. -->
+    <target name="check-libraries">
+        <pathconvert property="libraries.missing" setonempty="false" pathsep=", ">
+            <restrict>
+                <filelist dir="." files="${log4j.jars},${berkeleydb.jars},${itextpdf.jars}"/>
+                <not>
+                    <exists/>
+                </not>
+            </restrict>
+        </pathconvert>
+        <fail if="libraries.missing" message="Missing libraries: ${libraries.missing}"/>
+    </target>
+
+    <!-- Compiles a module and copies its resources. -->
+    <macrodef name="compile">
+        <attribute name="module"/>
+        <sequential>
+            <echo message="@{module}"/>
+            <mkdir dir="@{module}/bin"/>
+            <copy todir="@{module}/bin" includeemptydirs="false">
+                <fileset dir="@{module}/src" excludes="**/*.java,**/*.lex,**/*.gra,**/*.launch"/>
+            </copy>
+            <javac srcdir="@{module}/src" destdir="@{module}/bin" release="17" encoding="UTF-8"
+                   debug="true" debuglevel="source,lines,vars" includeantruntime="false">
+                <compilerarg value="-proc:none"/>
+                <classpath>
+                    <dirset dir="." includes="Aletheia.*/bin" excludes="Aletheia.WebServer/bin"/>
+                    <fileset refid="libraries.gui"/>
+                </classpath>
+            </javac>
+        </sequential>
+    </macrodef>
+
+    <!-- Modules -->
+
+    <target name="Version">
+        <compile module="Aletheia.Version"/>
+        <ant dir="Aletheia.Version" antfile="build_version.xml" target="version" inheritAll="false"/>
+    </target>
+    <target name="log4j" depends="Version,check-libraries">
+        <compile module="Aletheia.log4j"/>
+    </target>
+    <target name="GUI.Fonts" depends="log4j">
+        <compile module="Aletheia.GUI.Fonts"/>
+    </target>
+    <target name="Utilities" depends="log4j">
+        <compile module="Aletheia.Utilities"/>
+    </target>
+    <target name="Protocol" depends="Utilities">
+        <compile module="Aletheia.Protocol"/>
+    </target>
+    <target name="ParserGenerator" depends="Utilities">
+        <compile module="Aletheia.ParserGenerator"/>
+    </target>
+    <target name="Security" depends="Protocol">
+        <compile module="Aletheia.Security"/>
+    </target>
+    <target name="Base" depends="Security,ParserGenerator">
+        <compile module="Aletheia.Base"/>
+        <ant dir="Aletheia.Base" target="build-parser" inheritAll="false"/>
+    </target>
+    <target name="BerkeleyDB" depends="Base">
+        <compile module="Aletheia.BerkeleyDB"/>
+    </target>
+    <target name="ProofFinder" depends="Base">
+        <compile module="Aletheia.ProofFinder"/>
+    </target>
+    <target name="PdfExport" depends="Base">
+        <compile module="Aletheia.PdfExport"/>
+    </target>
+    <target name="PeerToPeer" depends="BerkeleyDB">
+        <compile module="Aletheia.PeerToPeer"/>
+    </target>
+    <target name="GUI" depends="PeerToPeer,ProofFinder,PdfExport,GUI.Fonts">
+        <compile module="Aletheia.GUI"/>
+    </target>
+    <target name="VncServer" depends="GUI">
+        <compile module="Aletheia.VncServer"/>
+    </target>
+    <target name="GUI.Command.Extra" depends="GUI">
+        <compile module="Aletheia.GUI.Command.Extra"/>
+    </target>
+    <target name="Testing" depends="GUI.Command.Extra">
+        <compile module="Aletheia.Testing"/>
+    </target>
+
+    <target name="modules" depends="VncServer,Testing" description="Compiles all the modules, including those that are in no jar file."/>
+
+    <!-- Contents of the jar files -->
+
+    <resources id="contents.berkeleydb">
+        <fileset dir="Aletheia.Version/bin"/>
+        <fileset dir="Aletheia.log4j/bin"/>
+        <fileset dir="Aletheia.Utilities/bin"/>
+        <fileset dir="Aletheia.Protocol/bin"/>
+        <fileset dir="Aletheia.ParserGenerator/bin"/>
+        <fileset dir="Aletheia.Security/bin"/>
+        <fileset dir="Aletheia.Base/bin"/>
+        <fileset dir="Aletheia.BerkeleyDB/bin"/>
+    </resources>
+    <resources id="contents.p2pnode">
+        <resources refid="contents.berkeleydb"/>
+        <fileset dir="Aletheia.PeerToPeer/bin"/>
+    </resources>
+    <resources id="contents.gui">
+        <resources refid="contents.p2pnode"/>
+        <fileset dir="Aletheia.ProofFinder/bin"/>
+        <fileset dir="Aletheia.PdfExport/bin"/>
+        <fileset dir="Aletheia.GUI.Fonts/bin"/>
+        <fileset dir="Aletheia.GUI/bin"/>
+    </resources>
+    <resources id="contents.vncserver">
+        <resources refid="contents.gui"/>
+        <fileset dir="Aletheia.VncServer/bin"/>
+    </resources>
+
+    <!-- Makes a runnable jar file that holds the modules and the libraries it needs. -->
+    <macrodef name="application-jar">
+        <attribute name="name"/>
+        <attribute name="main"/>
+        <attribute name="contents"/>
+        <attribute name="libraries"/>
+        <sequential>
+            <jar destfile="Aletheia.jars/@{name}.jar" filesetmanifest="mergewithoutmain">
+                <manifest>
+                    <attribute name="Main-Class" value="@{main}"/>
+                    <attribute name="Class-Path" value="."/>
+                </manifest>
+                <resources refid="contents.@{contents}"/>
+                <zipgroupfileset refid="libraries.@{libraries}"/>
+            </jar>
+        </sequential>
+    </macrodef>
+
+    <!-- Jar files -->
+
+    <target name="jars" depends="jar_gui,jar_p2pnode,jar_berkeleydb,jar_vncserver" description="Makes all the jar files."/>
+
+    <target name="jar_gui" depends="GUI" description="Makes the desktop application.">
+        <application-jar name="aletheiagui" main="aletheia.gui.app.DesktopAletheiaGUI" contents="gui" libraries="gui"/>
+    </target>
+    <target name="jar_p2pnode" depends="PeerToPeer" description="Makes the stand-alone peer to peer node.">
+        <application-jar name="aletheia.p2pnode" main="aletheia.peertopeer.standalone.StandAlonePeerToPeerNodeManager" contents="p2pnode" libraries="berkeleydb"/>
+    </target>
+    <target name="jar_berkeleydb" depends="BerkeleyDB" description="Makes the database tool.">
+        <application-jar name="berkeleydb.aletheia.tool" main="aletheia.persistence.berkeleydb.BerkeleyDBAletheiaTool" contents="berkeleydb" libraries="berkeleydb"/>
+    </target>
+    <target name="jar_vncserver" depends="VncServer" description="Makes the VNC server.">
+        <application-jar name="aletheia.vncserver" main="aletheia.vncserver.VncServer" contents="vncserver" libraries="gui"/>
+    </target>
+
+    <target name="cleanall" description="Deletes the compiled classes of all the modules, but not the jar files.">
+        <delete includeemptydirs="true">
+            <fileset dir="." includes="Aletheia.*/bin/**" excludes="Aletheia.WebServer/**"/>
+        </delete>
+    </target>
+</project>
