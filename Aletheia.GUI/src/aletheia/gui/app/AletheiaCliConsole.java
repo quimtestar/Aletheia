@@ -462,7 +462,7 @@ public abstract class AletheiaCliConsole implements CommandSource
 
 	public static void main(String[] args) throws CommandLineArgumentsException, ArgumentsException
 	{
-		StatusLogger.getLogger().setLevel(Level.OFF);
+		StatusLogger.getLogger().getFallbackListener().setLevel(Level.OFF);
 		Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler()
 		{
 			@Override
