@@ -23,6 +23,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedSelectorException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
@@ -38,7 +39,7 @@ public class NonBlockingSocketChannelInputStream extends InputStream implements 
 	private final Selector selector;
 	private final SelectionKey selectionKey;
 	private long timeout;
-	private boolean interrupted;
+	private volatile boolean interrupted;
 
 	public NonBlockingSocketChannelInputStream(SocketChannel socketChannel, long timeout) throws IOException
 	{
@@ -102,7 +103,14 @@ public class NonBlockingSocketChannelInputStream extends InputStream implements 
 				long remaining = time1 - time0;
 				if (timeout > 0 && remaining <= 0)
 					throw new TimeoutException();
-				selector.select(remaining);
+				try
+				{
+					selector.select(remaining);
+				}
+				catch (ClosedSelectorException e)
+				{
+					throw new EOFException();
+				}
 				if (interrupted || Thread.interrupted())
 					throw new InterruptedException();
 				if (timeout > 0)

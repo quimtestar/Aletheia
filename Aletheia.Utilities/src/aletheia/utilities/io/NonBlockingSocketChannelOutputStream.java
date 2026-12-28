@@ -22,6 +22,7 @@ package aletheia.utilities.io;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedSelectorException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
@@ -37,7 +38,7 @@ public class NonBlockingSocketChannelOutputStream extends OutputStream implement
 	private final Selector selector;
 	private final SelectionKey selectionKey;
 	private long timeout;
-	private boolean interrupted;
+	private volatile boolean interrupted;
 
 	public NonBlockingSocketChannelOutputStream(SocketChannel socketChannel, long timeout) throws IOException
 	{
@@ -99,11 +100,18 @@ public class NonBlockingSocketChannelOutputStream extends OutputStream implement
 					long remaining = time1 - time0;
 					if (timeout > 0 && remaining <= 0)
 						throw new TimeoutException();
-					selector.select(remaining);
-					if (interrupted || Thread.interrupted())
-						throw new InterruptedException();
-					if (selector.selectedKeys().contains(selectionKey))
-						break;
+					try
+					{
+						selector.select(remaining);
+						if (interrupted || Thread.interrupted())
+							throw new InterruptedException();
+						if (selector.selectedKeys().contains(selectionKey))
+							break;
+					}
+					catch (ClosedSelectorException e)
+					{
+						throw new ClosedStreamException();
+					}
 					if (timeout > 0)
 						time0 = System.nanoTime() / 1000 / 1000;
 				}
