@@ -21,11 +21,10 @@ package aletheia.utilities.gui;
 
 import java.awt.Component;
 import java.awt.Graphics;
-import java.util.Timer;
-import java.util.TimerTask;
 
 import javax.swing.JButton;
 import javax.swing.JSplitPane;
+import javax.swing.Timer;
 import javax.swing.plaf.SplitPaneUI;
 import javax.swing.plaf.basic.BasicSplitPaneDivider;
 import javax.swing.plaf.basic.BasicSplitPaneUI;
@@ -43,7 +42,7 @@ public class MyJSplitPane extends JSplitPane
 {
 	private static final long serialVersionUID = -5114895971103984430L;
 
-	private static final long delay = 250;
+	private static final int delay = 250;
 
 	public MyJSplitPane()
 	{
@@ -77,17 +76,12 @@ public class MyJSplitPane extends JSplitPane
 		if (setProportionalLocationWhenValid && isValid())
 		{
 			// For unknown reasons, without this delay it doesn't work properly sometimes
-			final Timer timer = new Timer();
-			timer.schedule(new TimerTask()
-			{
-				@Override
-				public void run()
-				{
-					setDividerLocationOrCollapse(proportionalLocationWhenValid);
-					setLastDividerLocation(getDividerLocation());
-					timer.cancel();
-				}
-			}, delay);
+			Timer timer = new Timer(delay, e -> {
+				setDividerLocationOrCollapse(proportionalLocationWhenValid);
+				setLastDividerLocation(getDividerLocation());
+			});
+			timer.setRepeats(false);
+			timer.start();
 			setProportionalLocationWhenValid = false;
 		}
 	}
