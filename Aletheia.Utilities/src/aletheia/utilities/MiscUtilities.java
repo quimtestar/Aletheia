@@ -21,7 +21,6 @@ package aletheia.utilities;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.net.InetAddress;
@@ -114,6 +113,11 @@ public class MiscUtilities
 			}
 			else if (chars[i] == '\n')
 			{
+				if ((line.length() + word.length() - 1) > len)
+				{
+					lines.append(line).append("\n");
+					line.delete(0, line.length());
+				}
 				line.append(word);
 				word.delete(0, word.length());
 				lines.append(line);
@@ -205,6 +209,8 @@ public class MiscUtilities
 			return Integer.class;
 		case "long":
 			return Long.class;
+		case "float":
+			return Float.class;
 		case "double":
 			return Double.class;
 		case "boolean":
@@ -231,6 +237,8 @@ public class MiscUtilities
 			return int.class;
 		case "long":
 			return long.class;
+		case "float":
+			return float.class;
 		case "double":
 			return double.class;
 		case "boolean":
@@ -456,7 +464,6 @@ public class MiscUtilities
 	@SafeVarargs
 	public static <T> T[] arrayAppend(T[] array, T... elements)
 	{
-		Array.newInstance(array.getClass().getComponentType(), array.length + elements.length);
 		T[] result = Arrays.copyOf(array, array.length + elements.length);
 		for (int i = 0; i < elements.length; i++)
 			result[array.length + i] = elements[i];

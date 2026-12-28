@@ -21,7 +21,7 @@ package aletheia.utilities.aborter;
 
 public class SimpleAborter implements Aborter
 {
-	private AbortException abortException = null;
+	private volatile AbortException abortException = null;
 
 	public void abort(AbortException abortException)
 	{
