@@ -58,7 +58,7 @@ public class WriterOutputStream extends OutputStream
 	public void write(byte[] b, int off, int len) throws IOException
 	{
 		CharBuffer buf = charset.decode(ByteBuffer.wrap(b, off, len));
-		writer.write(buf.array());
+		writer.write(buf.toString());
 	}
 
 	@Override
