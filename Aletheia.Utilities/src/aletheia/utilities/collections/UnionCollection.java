@@ -96,8 +96,8 @@ public class UnionCollection<E> extends AbstractReadOnlyCollection<E>
 	{
 		for (Object o : c)
 			if (!contains(o))
-				return true;
-		return false;
+				return false;
+		return true;
 	}
 
 	/**
