@@ -20,6 +20,7 @@
 package aletheia.utilities.collections;
 
 import java.io.PrintStream;
+import java.util.AbstractMap;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -29,6 +30,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.SortedMap;
 import java.util.Stack;
 
@@ -758,8 +760,9 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 						}
 						else if (step instanceof FinalBranchStep)
 						{
-							if ((step.getNode() instanceof BranchNode) || ((FinalBranchStep) step).getPosition() < step.getNode().getNKeys() - 1
-									|| (!step.getNode().isEmpty() && !((FinalBranchStep) step).isFound()))
+							FinalBranchStep fbs = (FinalBranchStep) step;
+							int nextPos = fbs.isFound() ? fbs.getPosition() + 1 : fbs.getPosition();
+							if ((fbs.getNode() instanceof BranchNode) || nextPos < fbs.getNode().getNKeys())
 								return false;
 						}
 						else
@@ -808,9 +811,14 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 					else if (fbs.getNode() instanceof BranchNode)
 					{
 						BranchNode branchNode = (BranchNode) fbs.getNode();
-						int pos = fbs.getPosition() + 1;
-						push(new MidBranchStep(branchNode, pos));
-						first(branchNode.getChild(pos));
+						if (fbs.isFound())
+						{
+							int pos = fbs.getPosition() + 1;
+							push(new MidBranchStep(branchNode, pos));
+							first(branchNode.getChild(pos));
+						}
+						else
+							push(new FinalBranchStep(branchNode, fbs.getPosition(), true));
 					}
 					else
 						throw new Error();
@@ -985,6 +993,8 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 
 			private Object nextKey()
 			{
+				if (isEmpty())
+					return firstKey();
 				Iterator<BranchStep> iterator = iterator();
 				FinalBranchStep fbs = (FinalBranchStep) iterator.next();
 				Node node = fbs.getNode();
@@ -1168,6 +1178,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			FinalBranchStep fbs = (FinalBranchStep) branch.peek();
 			if (!fbs.isFound())
 				return null;
+			Object removedValue = fbs.getValue();
 			Branch branchExtra;
 			if (fbs.getNode() instanceof BranchNode)
 			{
@@ -1243,7 +1254,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			}
 			branchExtra.updateLoad();
 			branch.updateLoad();
-			return fbs.getValue();
+			return removedValue;
 		}
 
 		private Object remove(Object key)
@@ -1330,14 +1341,6 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			right.updateLoad();
 		}
 
-		private FinalBranchStep removeByOrdinal(int ordinal)
-		{
-			Branch branch = branchByOrdinal(ordinal);
-			FinalBranchStep fbs = (FinalBranchStep) branch.peek();
-			branchRemove(branch);
-			return fbs;
-		}
-
 		private boolean isEmpty()
 		{
 			return rootNode.isEmpty();
@@ -1398,6 +1401,8 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			@Override
 			public Branch next()
 			{
+				if (!hasNext())
+					throw new NoSuchElementException();
 				branch.forward();
 				return branch;
 			}
@@ -1405,23 +1410,12 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			@Override
 			public void remove()
 			{
-				Object key = ((FinalBranchStep) branch.peek()).getKey();
+				if (branch.isEmpty() || !branch.isFound())
+					throw new IllegalStateException();
+				Object key = branch.getKey();
 				BTree.this.branchRemove(branch);
-				if (!branch.isEmpty())
-				{
-					if (branch.peek() instanceof MidBranchStep)
-					{
-						MidBranchStep step = (MidBranchStep) branch.peek();
-						branch.search(step.getNode().getChild(step.getNumChild()), key);
-					}
-					else if (branch.peek() instanceof FinalBranchStep)
-						branch.unFind();
-					else
-						throw new Error();
-				}
-				else
-					branch.search(rootNode, key);
-
+				branch.clear();
+				branch.search(rootNode, key);
 			}
 
 			public boolean hasPrevious()
@@ -1494,14 +1488,6 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 				return true;
 			}
 
-			@Override
-			public Branch next()
-			{
-				if (!checkHighEndpoint())
-					throw new NoSuchElementException();
-				return super.next();
-			}
-
 			private boolean checkLowEndpoint()
 			{
 				return fromKey == null || keyCompare(fromKey, getBranch().prevKey()) < 0;
@@ -1526,7 +1512,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			@Override
 			public int ordinal()
 			{
-				return super.ordinal() - ordinalOfKey(fromKey);
+				return fromKey == null ? super.ordinal() : super.ordinal() - ordinalOfKey(fromKey);
 			}
 
 		}
@@ -2121,6 +2107,15 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 			}
 
 			@Override
+			public boolean contains(Object o)
+			{
+				for (V value : this)
+					if (Objects.equals(value, o))
+						return true;
+				return false;
+			}
+
+			@Override
 			protected Bijection<V, K> keyBijection()
 			{
 				throw new UnsupportedOperationException();
@@ -2136,10 +2131,14 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		return new BranchEntry(bTree.branchByOrdinal(ordinal));
 	}
 
+	@SuppressWarnings("unchecked")
 	@Override
 	public Entry<K, V> remove(int ordinal)
 	{
-		return new BranchEntry(bTree.removeByOrdinal(ordinal));
+		BTree.Branch branch = bTree.branchByOrdinal(ordinal);
+		Entry<K, V> entry = new AbstractMap.SimpleEntry<>((K) branch.getKey(), (V) branch.getValue());
+		bTree.branchRemove(branch);
+		return entry;
 	}
 
 	@Override
@@ -2183,7 +2182,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		public K firstKey()
 		{
 			K key = (K) bTree.greaterOrEqualKey(fromKey);
-			if (bTree.keyCompare(key, toKey) >= 0)
+			if (!keyUnderToKey(key))
 				throw new NoSuchElementException();
 			return key;
 		}
@@ -2193,7 +2192,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		public K lastKey()
 		{
 			K key = (K) bTree.lesserKey(toKey);
-			if (bTree.keyCompare(fromKey, key) > 0)
+			if (!keyAboveFromKey(key))
 				throw new NoSuchElementException();
 			return key;
 		}
@@ -2367,6 +2366,15 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 				}
 
 				@Override
+				public boolean contains(Object o)
+				{
+					for (V value : this)
+						if (Objects.equals(value, o))
+							return true;
+					return false;
+				}
+
+				@Override
 				protected Bijection<V, K> keyBijection()
 				{
 					throw new UnsupportedOperationException();
@@ -2379,7 +2387,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		@Override
 		public int size()
 		{
-			return toOrdinal() - fromOrdinal();
+			return Math.max(toOrdinal() - fromOrdinal(), 0);
 		}
 
 		@Override
@@ -2488,7 +2496,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		private int toOrdinal()
 		{
 			if (toKey == null)
-				return Integer.MAX_VALUE;
+				return BTreeCountedSortedMap.this.size();
 			return BTreeCountedSortedMap.this.ordinalOfKey(toKey);
 		}
 
@@ -2497,7 +2505,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		{
 			int fromOrdinal = fromOrdinal();
 			int toOrdinal = toOrdinal();
-			if (fromOrdinal + ordinal >= toOrdinal)
+			if (ordinal < 0 || fromOrdinal + ordinal >= toOrdinal)
 				throw new NoSuchElementException();
 			return BTreeCountedSortedMap.this.get(fromOrdinal + ordinal);
 		}
@@ -2507,7 +2515,7 @@ public class BTreeCountedSortedMap<K, V> implements CountedSortedMap<K, V>
 		{
 			int fromOrdinal = fromOrdinal();
 			int toOrdinal = toOrdinal();
-			if (fromOrdinal + ordinal >= toOrdinal)
+			if (ordinal < 0 || fromOrdinal + ordinal >= toOrdinal)
 				throw new NoSuchElementException();
 			return BTreeCountedSortedMap.this.remove(fromOrdinal + ordinal);
 		}
