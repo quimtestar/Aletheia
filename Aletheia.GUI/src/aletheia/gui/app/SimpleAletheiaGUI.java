@@ -93,6 +93,7 @@ public class SimpleAletheiaGUI extends AletheiaGUI
 
 	public static void main(String[] args)
 	{
+		LoggerManager.instance.setUncaughtExceptionHandler();
 		try
 		{
 			new SimpleAletheiaGUI(new CommandLineArguments(args)).run();

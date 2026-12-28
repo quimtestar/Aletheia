@@ -28,11 +28,13 @@ import org.apache.logging.log4j.core.LoggerContext;
 import aletheia.version.VersionManager;
 
 /**
- * Statically configures the Log4J library with a properties file named
- * "aletheia.log4j.properties" on the working directory.
+ * Statically configures the Log4J library with the file given by the system
+ * property "log4j.configurationFile" or, by default, with the
+ * "aletheia.log4j2.xml" found in the class path.
  *
- * @see <a href="http://logging.apache.org/log4j/1.2/manual.html">http://logging
- *      .apache.org/log4j/1.2/manual.html</a>
+ * @see <a href=
+ *      "https://logging.apache.org/log4j/2.x/manual/configuration.html">
+ *      https://logging.apache.org/log4j/2.x/manual/configuration.html</a>
  *
  * @author Quim Testar
  */
@@ -52,7 +54,7 @@ public class LoggerManager
 		loggerContext.start();
 	}
 
-	public static LoggerManager instance = new LoggerManager();
+	public static final LoggerManager instance = new LoggerManager();
 
 	/**
 	 * Creates a new {@link Logger} object named after the class from which this
