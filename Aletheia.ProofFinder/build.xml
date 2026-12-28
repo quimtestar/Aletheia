@@ -22,6 +22,7 @@
     <property environment="env"/>
     <property name="Aletheia.GUI.location" value="../Aletheia.GUI"/>
     <property name="Aletheia.Test.location" value="../Aletheia.Test"/>
+    <property name="Aletheia.Version.location" value="../Aletheia.Version"/>
     <property name="Aletheia.log4j.location" value="../Aletheia.log4j"/>
     <property name="Aletheia.Utilities.location" value="../Aletheia.Utilities"/>
     <property name="Aletheia.Protocol.location" value="../Aletheia.Protocol"/>
@@ -84,6 +85,7 @@
         <delete dir="bin"/>
     </target>
     <target depends="clean" name="cleanall">
+        <ant antfile="build.xml" dir="${Aletheia.Version.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.log4j.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.Utilities.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.Protocol.location}" inheritAll="false" target="clean"/>
@@ -93,6 +95,7 @@
     </target>
     <target depends="build-subprojects,build-project" name="build"/>
     <target name="build-subprojects">
+        <ant antfile="build.xml" dir="${Aletheia.Version.location}" inheritAll="false" target="build-project"/>
         <ant antfile="build.xml" dir="${Aletheia.log4j.location}" inheritAll="false" target="build-project"/>
         <ant antfile="build.xml" dir="${Aletheia.Utilities.location}" inheritAll="false" target="build-project"/>
         <ant antfile="build.xml" dir="${Aletheia.Protocol.location}" inheritAll="false" target="build-project"/>
