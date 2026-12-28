@@ -163,6 +163,7 @@ public abstract class AbstractCacheWithCleanerMap<K, V, R extends Reference<V>> 
 					{
 						PutRef putRef = setValueRef(value);
 						reverseMap.put(putRef.new_, present.getKey());
+						reverseMap.remove(putRef.old);
 						return putRef.old.get();
 					}
 				}

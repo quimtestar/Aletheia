@@ -25,6 +25,7 @@ import java.util.AbstractSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
 
 /**
@@ -134,24 +135,31 @@ public abstract class AbstractCacheMap<K, V, R extends Reference<V>> extends Abs
 		{
 			final Iterator<Entry<K, R>> iterator;
 			Entry<K, R> next = null;
+			// Keeps the value from being collected before it's returned.
+			V nextValue = null;
 
 			protected MyIterator()
 			{
 				synchronized (AbstractCacheMap.this)
 				{
 					iterator = innerMap.entrySet().iterator();
+					advance();
+				}
+			}
+
+			private void advance()
+			{
+				synchronized (AbstractCacheMap.this)
+				{
 					next = null;
-					while (true)
+					nextValue = null;
+					while (nextValue == null && iterator.hasNext())
 					{
-						if (!iterator.hasNext())
-						{
-							next = null;
-							break;
-						}
 						next = iterator.next();
-						if (next.getValue().get() != null)
-							break;
+						nextValue = next.getValue().get();
 					}
+					if (nextValue == null)
+						next = null;
 				}
 			}
 
@@ -164,6 +172,7 @@ public abstract class AbstractCacheMap<K, V, R extends Reference<V>> extends Abs
 			protected class MyEntry implements Entry<K, V>
 			{
 				Entry<K, R> present = next;
+				V value = nextValue;
 
 				@Override
 				public K getKey()
@@ -174,7 +183,7 @@ public abstract class AbstractCacheMap<K, V, R extends Reference<V>> extends Abs
 				@Override
 				public V getValue()
 				{
-					return present.getValue().get();
+					return value;
 				}
 
 				protected PutRef setValueRef(V value)
@@ -183,6 +192,7 @@ public abstract class AbstractCacheMap<K, V, R extends Reference<V>> extends Abs
 					{
 						R new_ = makeRef(value);
 						R old = present.setValue(new_);
+						this.value = value;
 						return new PutRef(old, new_);
 					}
 				}
@@ -207,25 +217,11 @@ public abstract class AbstractCacheMap<K, V, R extends Reference<V>> extends Abs
 			@Override
 			public Entry<K, V> next()
 			{
+				if (next == null)
+					throw new NoSuchElementException();
 				Entry<K, V> e = makeEntry();
-
-				synchronized (AbstractCacheMap.this)
-				{
-					while (true)
-					{
-						if (!iterator.hasNext())
-						{
-							next = null;
-							break;
-						}
-						next = iterator.next();
-						if (next.getValue().get() != null)
-							break;
-					}
-				}
-
+				advance();
 				return e;
-
 			}
 
 			@Override
