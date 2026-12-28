@@ -87,7 +87,7 @@ public class FilteredCloseableSortedSet<E> extends FilteredCloseableSet<E> imple
 			E e = set.last();
 			if (getFilter().filter(e))
 				return e;
-			set = headSet(e);
+			set = getInner().headSet(e);
 		}
 	}
 

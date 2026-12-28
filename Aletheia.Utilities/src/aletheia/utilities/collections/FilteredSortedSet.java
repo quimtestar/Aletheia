@@ -79,13 +79,13 @@ public class FilteredSortedSet<E> extends FilteredSet<E> implements SortedSet<E>
 	@Override
 	public E last()
 	{
-		FilteredSortedSet<E> set = this;
+		SortedSet<E> set = getInner();
 		while (true)
 		{
 			E e = set.last();
 			if (getFilter().filter(e))
 				return e;
-			set = headSet(e);
+			set = getInner().headSet(e);
 		}
 	}
 
