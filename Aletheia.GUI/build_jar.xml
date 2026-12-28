@@ -41,8 +41,8 @@
             <fileset dir="${Aletheia.Version.location}/bin"/>
             <fileset dir="bin"/>
             <zipfileset excludes="META-INF/*.SF" src="${Aletheia.BerkeleyDB.location}/je-7.5.11.jar"/>
-            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-api-2.12.0.jar"/>
-            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-core-2.12.0.jar"/>
+            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-api-2.26.1.jar"/>
+            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-core-2.26.1.jar"/>
             <zipfileset excludes="META-INF/*.SF" src="${Aletheia.PdfExport.location}/itextpdf-5.5.13.1.jar"/>
         </jar>
     </target>
@@ -66,8 +66,8 @@
             <fileset dir="${Aletheia.Version.location}/bin"/>
             <fileset dir="bin"/>
             <zipfileset excludes="META-INF/*.SF" src="${Aletheia.BerkeleyDB.location}/je-7.5.11.jar"/>
-            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-api-2.12.0.jar"/>
-            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-core-2.12.0.jar"/>
+            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-api-2.26.1.jar"/>
+            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-core-2.26.1.jar"/>
             <zipfileset excludes="META-INF/*.SF" src="${Aletheia.PdfExport.location}/itextpdf-5.5.13.1.jar"/>
         </jar>
     </target>

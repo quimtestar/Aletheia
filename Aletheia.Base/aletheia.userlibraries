@@ -7,7 +7,7 @@
         <archive javadoc="jar:file:/mnt/vlb0/quim/Software/iText/5.5.13.1/itextpdf-5.5.13.1-javadoc.jar!/" path="/Aletheia.PdfExport/itextpdf-5.5.13.1.jar" source="/mnt/vlb0/quim/Software/iText/5.5.13.1/itextpdf-5.5.13.1-sources.jar"/>
     </library>
     <library name="Log4j Library" systemlibrary="false">
-        <archive javadoc="jar:file:/mnt/vlb0/quim/Software/Log4J/apache-log4j-2.12.0-bin/log4j-api-2.12.0-javadoc.jar!/" path="/Aletheia.log4j/log4j-api-2.12.0.jar" source="/mnt/vlb0/quim/Software/Log4J/apache-log4j-2.12.0-bin/log4j-api-2.12.0-sources.jar"/>
-        <archive javadoc="jar:file:/mnt/vlb0/quim/Software/Log4J/apache-log4j-2.12.0-bin/log4j-core-2.12.0-javadoc.jar!/" path="/Aletheia.log4j/log4j-core-2.12.0.jar" source="/mnt/vlb0/quim/Software/Log4J/apache-log4j-2.12.0-bin/log4j-core-2.12.0-sources.jar"/>
+        <archive path="/Aletheia.log4j/log4j-api-2.26.1.jar"/>
+        <archive path="/Aletheia.log4j/log4j-core-2.26.1.jar"/>
     </library>
 </eclipse-userlibraries>

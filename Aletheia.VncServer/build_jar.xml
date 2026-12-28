@@ -39,8 +39,8 @@
             <fileset dir="${Aletheia.ProofFinder.location}/bin"/>
             <fileset dir="${Aletheia.ParserGenerator.location}/bin"/>
             <fileset dir="bin"/>
-            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-api-2.12.0.jar"/>
-            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-core-2.12.0.jar"/>
+            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-api-2.26.1.jar"/>
+            <zipfileset excludes="META-INF/*.SF" src="${Aletheia.log4j.location}/log4j-core-2.26.1.jar"/>
             <zipfileset excludes="META-INF/*.SF" src="${Aletheia.BerkeleyDB.location}/je-7.5.11.jar"/>
         </jar>
     </target>

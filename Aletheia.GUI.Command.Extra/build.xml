@@ -36,8 +36,8 @@
     <property name="debuglevel" value="source,lines,vars"/>
     <property name="release" value="17"/>
     <path id="Log4j Library.userclasspath">
-        <pathelement location="${Aletheia.log4j.location}/log4j-api-2.12.0.jar"/>
-            <pathelement location="${Aletheia.log4j.location}/log4j-core-2.12.0.jar"/>
+        <pathelement location="${Aletheia.log4j.location}/log4j-api-2.26.1.jar"/>
+            <pathelement location="${Aletheia.log4j.location}/log4j-core-2.26.1.jar"/>
     </path>
     <path id="Aletheia.log4j.classpath">
         <pathelement location="${Aletheia.log4j.location}/bin"/>
