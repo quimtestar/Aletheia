@@ -102,7 +102,10 @@ public abstract class SegmentedOutputStream extends OutputStream
 	public void close() throws IOException
 	{
 		if (pos > 0)
+		{
 			segment(buf, 0, pos);
+			pos = 0;
+		}
 		super.close();
 	}
 
