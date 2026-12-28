@@ -25,7 +25,7 @@
     <property name="Aletheia.GUI.location" value="../Aletheia.GUI"/>
     <property name="Aletheia.PeerToPeer.location" value="../Aletheia.PeerToPeer"/>
     <property name="Aletheia.Security.location" value="../Aletheia.Security"/>
-    <property name="Aletheia.Test.location" value="../Aletheia.Test"/>
+    <property name="Aletheia.Testing.location" value="../Aletheia.Testing"/>
     <property name="Aletheia.Version.location" value="../Aletheia.Version"/>
     <property name="Aletheia.log4j.location" value="../Aletheia.log4j"/>
     <property name="Aletheia.Utilities.location" value="../Aletheia.Utilities"/>
@@ -90,7 +90,7 @@
         <ant antfile="build.xml" dir="${Aletheia.PeerToPeer.location}" inheritAll="false" target="build"/>
         <ant antfile="build.xml" dir="${Aletheia.Security.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.Security.location}" inheritAll="false" target="build"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="clean"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="build"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="clean"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="build"/>
     </target>
 </project>

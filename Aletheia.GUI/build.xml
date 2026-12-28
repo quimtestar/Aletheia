@@ -20,6 +20,7 @@
  -->
 <project basedir="." default="build" name="Aletheia.GUI">
     <property environment="env"/>
+    <property name="Aletheia.Testing.location" value="../Aletheia.Testing"/>
     <property name="Aletheia.GUI.Fonts.location" value="../Aletheia.GUI.Fonts"/>
     <property name="Aletheia.Version.location" value="../Aletheia.Version"/>
     <property name="Aletheia.log4j.location" value="../Aletheia.log4j"/>
@@ -177,8 +178,8 @@
         </javac>
     </target>
     <target description="Build all projects which reference this project. Useful to propagate changes." name="build-refprojects">
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="clean"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="build"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="clean"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="build"/>
     </target>
     <target name="DesktopAletheiaGUI">
         <java classname="aletheia.gui.app.DesktopAletheiaGUI" dir="${workspace_loc:Aletheia.Data}" failonerror="true" fork="yes">

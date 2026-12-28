@@ -21,7 +21,7 @@
 <project basedir="." default="build" name="Aletheia.PdfExport">
     <property environment="env"/>
     <property name="Aletheia.GUI.location" value="../Aletheia.GUI"/>
-    <property name="Aletheia.Test.location" value="../Aletheia.Test"/>
+    <property name="Aletheia.Testing.location" value="../Aletheia.Testing"/>
     <property name="Aletheia.Version.location" value="../Aletheia.Version"/>
     <property name="Aletheia.log4j.location" value="../Aletheia.log4j"/>
     <property name="Aletheia.Utilities.location" value="../Aletheia.Utilities"/>
@@ -133,7 +133,7 @@
     <target description="Build all projects which reference this project. Useful to propagate changes." name="build-refprojects">
         <ant antfile="build.xml" dir="${Aletheia.GUI.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.GUI.location}" inheritAll="false" target="build"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="clean"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="build"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="clean"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="build"/>
     </target>
 </project>

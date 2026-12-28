@@ -21,6 +21,7 @@
 
 <project basedir="." default="build" name="Aletheia.Base">
     <property environment="env"/>
+    <property name="Aletheia.Testing.location" value="../Aletheia.Testing"/>
     <property name="Aletheia.BerkeleyDB.location" value="../Aletheia.BerkeleyDB"/>
     <property name="Aletheia.GUI.location" value="../Aletheia.GUI"/>
     <property name="Aletheia.PdfExport.location" value="../Aletheia.PdfExport"/>
@@ -118,8 +119,8 @@
         <ant antfile="build.xml" dir="${Aletheia.PeerToPeer.location}" inheritAll="false" target="build"/>
         <ant antfile="build.xml" dir="${Aletheia.ProofFinder.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.ProofFinder.location}" inheritAll="false" target="build"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="clean"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="build"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="clean"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="build"/>
     </target>
               	
     <target name="check-parser">

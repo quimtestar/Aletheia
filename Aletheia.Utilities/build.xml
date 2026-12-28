@@ -29,7 +29,7 @@
     <property name="Aletheia.ProofFinder.location" value="../Aletheia.ProofFinder"/>
     <property name="Aletheia.Protocol.location" value="../Aletheia.Protocol"/>
     <property name="Aletheia.Security.location" value="../Aletheia.Security"/>
-    <property name="Aletheia.Test.location" value="../Aletheia.Test"/>
+    <property name="Aletheia.Testing.location" value="../Aletheia.Testing"/>
     <property name="Aletheia.Version.location" value="../Aletheia.Version"/>
     <property name="Aletheia.log4j.location" value="../Aletheia.log4j"/>
     <property name="debug" value="true"/>
@@ -95,7 +95,7 @@
         <ant antfile="build.xml" dir="${Aletheia.Protocol.location}" inheritAll="false" target="build"/>
         <ant antfile="build.xml" dir="${Aletheia.Security.location}" inheritAll="false" target="clean"/>
         <ant antfile="build.xml" dir="${Aletheia.Security.location}" inheritAll="false" target="build"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="clean"/>
-        <ant antfile="build.xml" dir="${Aletheia.Test.location}" inheritAll="false" target="build"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="clean"/>
+        <ant antfile="build.xml" dir="${Aletheia.Testing.location}" inheritAll="false" target="build"/>
     </target>
 </project>
