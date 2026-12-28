@@ -28,6 +28,8 @@ public class VersionManager
 {
 	private final static VersionManager instance;
 
+	private final static String unknownVersionTag = "*UNKNOWN*";
+
 	static
 	{
 		try
@@ -46,13 +48,17 @@ public class VersionManager
 	{
 		InputStream is = ClassLoader.getSystemResourceAsStream("aletheia/version/version.txt");
 		if (is == null)
-			version = "*UNKNOWN*";
+			version = unknownVersionTag;
 		else
 		{
 			try
 			{
 				BufferedReader br = new BufferedReader(new InputStreamReader(is));
-				version = br.readLine();
+				String line = br.readLine();
+				if (line == null || line.isBlank())
+					version = unknownVersionTag;
+				else
+					version = line.trim();
 			}
 			finally
 			{

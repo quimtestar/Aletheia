@@ -35,7 +35,7 @@
 	        <arg value="--always"/>
 	        <arg value="--dirty"/>
 	    </exec>
-	    <condition property="repository.version" value="${git.revision}" else="unknown">
+	    <condition property="repository.version" value="${git.revision}" else="*UNKNOWN*">
 	        <and>
 	            <isset property="git.revision"/>
 	            <length string="${git.revision}" trim="yes" length="0" when="greater"/>
