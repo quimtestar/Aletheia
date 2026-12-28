@@ -19,15 +19,18 @@
  ******************************************************************************/
 package aletheia.utilities.collections;
 
+import java.util.List;
 import java.util.ListIterator;
 
 public class ReverseListIterator<E> implements ListIterator<E>
 {
+	private final List<E> list;
 	private final ListIterator<E> inner;
 
-	public ReverseListIterator(ListIterator<E> inner)
+	public ReverseListIterator(List<E> list, ListIterator<E> inner)
 	{
 		super();
+		this.list = list;
 		this.inner = inner;
 	}
 
@@ -58,13 +61,13 @@ public class ReverseListIterator<E> implements ListIterator<E>
 	@Override
 	public int nextIndex()
 	{
-		return inner.previousIndex();
+		return list.size() - inner.previousIndex() - 1;
 	}
 
 	@Override
 	public int previousIndex()
 	{
-		return inner.nextIndex();
+		return list.size() - inner.nextIndex() - 1;
 	}
 
 	@Override

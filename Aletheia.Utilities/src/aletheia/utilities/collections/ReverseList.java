@@ -61,7 +61,8 @@ public class ReverseList<E> extends AbstractList<E>
 	@Override
 	public ListIterator<E> listIterator(int index)
 	{
-		return new ReverseListIterator<>(inner.listIterator(inner.size() - index));
+		return new ReverseListIterator<>(inner, inner.listIterator(inner.size() - index));
+
 	}
 
 }

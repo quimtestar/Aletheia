@@ -28,7 +28,7 @@ import aletheia.parsergenerator.Location;
 import aletheia.parsergenerator.LocationInterval;
 import aletheia.parsergenerator.symbols.Symbol;
 import aletheia.utilities.MiscUtilities;
-import aletheia.utilities.collections.ReverseListIterator;
+import aletheia.utilities.collections.ReverseList;
 
 /**
  * A token is a part of the input that has been processed with the lexer/parser
@@ -119,17 +119,17 @@ public abstract class Token<S extends Symbol>
 	public static <S extends Symbol, T extends Token<? extends S>> T findLastInList(List<Token<? extends Symbol>> list, Collection<? extends S> targets,
 			Collection<? extends Symbol> stoppers)
 	{
-		return Token.<S, T> findFirstInListIterator(new ReverseListIterator<>(list.listIterator(list.size())), targets, stoppers);
+		return Token.<S, T> findFirstInListIterator(new ReverseList<>(list).listIterator(), targets, stoppers);
 	}
 
 	public static <S extends Symbol, T extends Token<? extends S>> T findLastInList(List<Token<? extends Symbol>> list, S symbol)
 	{
-		return findFirstInListIterator(new ReverseListIterator<>(list.listIterator(list.size())), symbol);
+		return findFirstInListIterator(new ReverseList<>(list).listIterator(), symbol);
 	}
 
 	public static <S extends Symbol, T extends Token<? extends S>> T findLastInList(List<Token<? extends Symbol>> list, S target, Symbol stopper)
 	{
-		return findFirstInListIterator(new ReverseListIterator<>(list.listIterator(list.size())), target, stopper);
+		return findFirstInListIterator(new ReverseList<>(list).listIterator(), target, stopper);
 	}
 
 }
