@@ -24,6 +24,7 @@ import java.awt.Graphics;
 
 import javax.swing.JButton;
 import javax.swing.JSplitPane;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.plaf.SplitPaneUI;
 import javax.swing.plaf.basic.BasicSplitPaneDivider;
@@ -75,15 +76,20 @@ public class MyJSplitPane extends JSplitPane
 	{
 		if (setProportionalLocationWhenValid && isValid())
 		{
-			// For unknown reasons, without this delay it doesn't work properly sometimes
-			Timer timer = new Timer(delay, e -> {
-				setDividerLocationOrCollapse(proportionalLocationWhenValid);
-				setLastDividerLocation(getDividerLocation());
-			});
+			// The divider is located right away and, since the window might be
+			// resized just after being shown, it's located again after a delay.
+			SwingUtilities.invokeLater(this::locateDivider);
+			Timer timer = new Timer(delay, e -> locateDivider());
 			timer.setRepeats(false);
 			timer.start();
 			setProportionalLocationWhenValid = false;
 		}
+	}
+
+	private synchronized void locateDivider()
+	{
+		setDividerLocationOrCollapse(proportionalLocationWhenValid);
+		setLastDividerLocation(getDividerLocation());
 	}
 
 	private BasicSplitPaneDivider getBasicSplitPaneDivider()
