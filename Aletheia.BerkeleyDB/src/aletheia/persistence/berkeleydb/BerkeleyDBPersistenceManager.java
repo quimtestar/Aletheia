@@ -463,6 +463,7 @@ public class BerkeleyDBPersistenceManager extends PersistenceManager
 		return environment.getHome();
 	}
 
+	@Override
 	public boolean isReadOnly()
 	{
 		return environment.getConfig().getReadOnly();

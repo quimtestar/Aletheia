@@ -241,6 +241,13 @@ public abstract class PersistenceManager implements AutoCloseable
 	}
 
 	/**
+	 * Is the persistence environment open in read-only mode?
+	 *
+	 * @return True if nothing can be modified through this persistence manager.
+	 */
+	public abstract boolean isReadOnly();
+
+	/**
 	 * Obtains a {@link Statement} given a {@link Transaction} and the
 	 * {@link UUID} that identifies the {@link Statement}. Calls to
 	 * {@link #getStatementEntity(Transaction, UUID)} and then to

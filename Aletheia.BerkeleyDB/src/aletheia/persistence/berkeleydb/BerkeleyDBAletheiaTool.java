@@ -36,6 +36,8 @@ import java.util.zip.GZIPOutputStream;
 
 import com.sleepycat.persist.EntityStore;
 
+import aletheia.persistence.SanityCheck;
+import aletheia.persistence.SanityCheck.SanityCheckException;
 import aletheia.persistence.berkeleydb.lowlevelbackuprestore.LowLevelBackupRestoreEntityStore;
 import aletheia.protocol.ProtocolException;
 import aletheia.utilities.CommandLineArguments;
@@ -398,6 +400,40 @@ public class BerkeleyDBAletheiaTool
 
 	}
 
+	private class SanityCheckCommand extends Command
+	{
+
+		protected SanityCheckCommand(Map<String, Switch> switches, Queue<Parameter> parameters) throws ArgumentsException
+		{
+			super();
+			if (!switches.isEmpty())
+				throw new ArgumentsException("Unrecognized switches/options: " + switches.keySet());
+		}
+
+		@Override
+		protected void execute() throws ExecuteException
+		{
+			BerkeleyDBPersistenceConfiguration configuration = new BerkeleyDBPersistenceConfiguration();
+			configuration.setDbFile(dbFile);
+			configuration.setAllowCreate(false);
+			configuration.setReadOnly(true);
+			configuration.setAllowUpgrade(false);
+			configuration.setCachePercent(25);
+			try (BerkeleyDBPersistenceManager persistenceManager = new BerkeleyDBPersistenceManager(configuration))
+			{
+				try (BerkeleyDBTransaction transaction = persistenceManager.beginTransaction())
+				{
+					new SanityCheck(persistenceManager, transaction).run();
+				}
+			}
+			catch (SanityCheckException e)
+			{
+				throw new ExecuteException(e);
+			}
+		}
+
+	}
+
 	private Command createCommand(Queue<Parameter> parameterQueue) throws ArgumentsException
 	{
 		Parameter parameter = parameterQueue.poll();
@@ -413,6 +449,8 @@ public class BerkeleyDBAletheiaTool
 			return new BStoreCommand(parameter.getSwitches(), parameterQueue);
 		case "rStore":
 			return new RStoreCommand(parameter.getSwitches(), parameterQueue);
+		case "sanityCheck":
+			return new SanityCheckCommand(parameter.getSwitches(), parameterQueue);
 		default:
 			throw new ArgumentsException("Unrecognized command: " + parameter.getValue());
 		}
@@ -435,6 +473,7 @@ public class BerkeleyDBAletheiaTool
 			System.out.println("\tmStore <old store name> <new store name>: rename an entity store from the environment");
 			System.out.println("\tbStore <store name> <filename>: backup an entity store from the environment");
 			System.out.println("\trStore <store name> <filename>: restore an entity store into the environment");
+			System.out.println("\tsanityCheck: check the soundness of all the stored statements (might take several minutes)");
 		}
 	}
 
@@ -490,6 +529,7 @@ public class BerkeleyDBAletheiaTool
 		catch (Exception e)
 		{
 			e.printStackTrace();
+			System.exit(1);
 		}
 
 	}
