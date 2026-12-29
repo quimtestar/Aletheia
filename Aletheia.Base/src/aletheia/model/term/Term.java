@@ -865,9 +865,9 @@ public abstract class Term implements Serializable, Exportable
 			parameters.add(function.getParameter());
 			term = function.getBody();
 		}
-		parameters.retainAll(term.freeVariables());
 		for (ParameterVariableTerm param : new ReverseList<>(parameters))
-			term = new FunctionTerm(param, term);
+			if (term.isFreeVariable(param))
+				term = new FunctionTerm(param, term);
 		return term;
 	}
 
