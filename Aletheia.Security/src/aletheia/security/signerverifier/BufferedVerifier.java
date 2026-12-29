@@ -50,7 +50,12 @@ public class BufferedVerifier extends BufferedSignerOrVerifier implements Verifi
 			signature.update(outputStream().toByteArray());
 			return signature.verify(signatureData.getEncoded());
 		}
-		catch (IOException | SignatureException e)
+		catch (SignatureException e)
+		{
+			// The signature data is malformed.
+			return false;
+		}
+		catch (IOException e)
 		{
 			throw new RuntimeException(e);
 		}
