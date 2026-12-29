@@ -2515,7 +2515,9 @@ public class Context extends Statement
 				{
 					Declaration declaration = (Declaration) stVariable;
 					UnfoldingContext ctx = openUnfoldingSubContext(transaction, term.getType(), declaration);
-					ctx.fromProofTerm(transaction, ((FoldingCastTypeTerm) term).getTerm());
+					Statement statement = ctx.fromProofTerm(transaction, ((FoldingCastTypeTerm) term).getTerm());
+					for (Assumption ass : ctx.getAssumptionList(transaction))
+						statement = ctx.specialize(transaction, statement, ass.getVariable(), ass);
 					return ctx;
 				}
 				else
