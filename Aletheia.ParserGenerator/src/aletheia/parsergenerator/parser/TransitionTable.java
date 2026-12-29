@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Stack;
 
+import aletheia.parsergenerator.symbols.EndTerminalSymbol;
 import aletheia.parsergenerator.symbols.Symbol;
 import aletheia.parsergenerator.symbols.TerminalSymbol;
 
@@ -260,6 +261,7 @@ public abstract class TransitionTable implements Serializable
 		this.acceptState = trans.itemToState(trans.stateToItem(startState).next(grammar.getStartSymbol()));
 		Stack<State> stack = new Stack<>();
 		stack.push(startState);
+		stack.push(acceptState);
 		while (!stack.isEmpty())
 		{
 			State state = stack.pop();
@@ -375,6 +377,8 @@ public abstract class TransitionTable implements Serializable
 		for (Symbol s : transitions.get(state).keySet())
 			if (s instanceof TerminalSymbol)
 				set.add((TerminalSymbol) s);
+		if (state.equals(acceptState))
+			set.add(EndTerminalSymbol.instance);
 		return set;
 	}
 

@@ -220,7 +220,7 @@ public abstract class Parser implements Serializable
 			State state = stateStack.peek();
 			if (inputStack.isEmpty())
 				inputStack.push(lexer.readToken());
-			if (state.equals(transitionTable.getAcceptState()) && inputStack.peek().getSymbol().equals(EndTerminalSymbol.instance))
+			if (stateStack.size() == 2 && state.equals(transitionTable.getAcceptState()) && inputStack.peek().getSymbol().equals(EndTerminalSymbol.instance))
 			{
 				@SuppressWarnings("unchecked")
 				NonTerminalToken<G, P> pop = (NonTerminalToken<G, P>) outputStack.pop();
