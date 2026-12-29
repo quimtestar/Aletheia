@@ -132,9 +132,9 @@ class TreeRenderer(private val persistenceManager: PersistenceManager, private v
                     text(":")
                     term(names, numerator, null, parameterNames, term.type)
                     space(); text("|"); space()
-                    term(names, numerator, null, parameterNames, term.value)
-                    space(); text("\u2190"); space()
                     ref(names, term.variable)
+                    space(); text("\u2190"); space()
+                    term(names, numerator, null, parameterNames, term.value)
                     text(")")
                 }
                 else -> error("Unknown term class ${term.javaClass}")

@@ -523,11 +523,11 @@ public abstract class AbstractPersistentRenderer extends AbstractRenderer
 		addSpaceLabel();
 		addPipeLabel();
 		addSpaceLabel();
-		addTerm(variableToIdentifier, parameterNumerator, null, parameterToIdentifier, term.getValue());
+		addIdentifiableVariableTerm(variableToIdentifier, term.getVariable());
 		addSpaceLabel();
 		addLeftArrowLabel();
 		addSpaceLabel();
-		addIdentifiableVariableTerm(variableToIdentifier, term.getVariable());
+		addTerm(variableToIdentifier, parameterNumerator, null, parameterToIdentifier, term.getValue());
 		addCloseParLabel();
 	}
 

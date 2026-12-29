@@ -148,11 +148,11 @@ public class FoldingCastTypeTerm extends CastTypeTerm
 		stringAppender.closeSub();
 		stringAppender.append(" | ");
 		stringAppender.openSub();
-		value.stringAppend(stringAppender, variableToIdentifier, parameterNumerator, parameterIdentification);
+		variable.stringAppend(stringAppender, variableToIdentifier, parameterNumerator, parameterIdentification);
 		stringAppender.closeSub();
 		stringAppender.openSub();
 		stringAppender.append(" <- ");
-		variable.stringAppend(stringAppender, variableToIdentifier, parameterNumerator, parameterIdentification);
+		value.stringAppend(stringAppender, variableToIdentifier, parameterNumerator, parameterIdentification);
 		stringAppender.closeSub();
 		stringAppender.append(")");
 	}
@@ -190,8 +190,8 @@ public class FoldingCastTypeTerm extends CastTypeTerm
 		public String toStringLeft(Map<IdentifiableVariableTerm, Identifier> variableToIdentifier, ParameterNumerator parameterNumerator)
 		{
 			return "(" + diffTerm.toStringLeft(variableToIdentifier, parameterNumerator) + ":" + diffType.toStringLeft(variableToIdentifier, parameterNumerator)
-					+ " | " + diffValue.toStringLeft(variableToIdentifier, parameterNumerator) + " <- "
-					+ diffVariable.toStringLeft(variableToIdentifier, parameterNumerator) + ")";
+					+ " | " + diffVariable.toStringLeft(variableToIdentifier, parameterNumerator) + " <- "
+					+ diffValue.toStringLeft(variableToIdentifier, parameterNumerator) + ")";
 		}
 
 		@Override
@@ -199,8 +199,8 @@ public class FoldingCastTypeTerm extends CastTypeTerm
 		{
 			return "(" + diffTerm.toStringRight(variableToIdentifier, parameterNumerator) + ":"
 					+ diffType.toStringRight(variableToIdentifier, parameterNumerator) + " | "
-					+ diffValue.toStringRight(variableToIdentifier, parameterNumerator) + " <- "
-					+ diffVariable.toStringRight(variableToIdentifier, parameterNumerator) + ")";
+					+ diffVariable.toStringRight(variableToIdentifier, parameterNumerator) + " <- "
+					+ diffValue.toStringRight(variableToIdentifier, parameterNumerator) + ")";
 		}
 	}
 
@@ -241,8 +241,8 @@ public class FoldingCastTypeTerm extends CastTypeTerm
 		public String toString(Map<IdentifiableVariableTerm, Identifier> variableToIdentifier, ParameterNumerator parameterNumerator)
 		{
 			return "(" + searchTerm.toString(variableToIdentifier, parameterNumerator) + ":" + searchType.toString(variableToIdentifier, parameterNumerator)
-					+ " | " + searchValue.toString(variableToIdentifier, parameterNumerator) + " <- "
-					+ searchVariable.toString(variableToIdentifier, parameterNumerator) + ")";
+					+ " | " + searchVariable.toString(variableToIdentifier, parameterNumerator) + " <- "
+					+ searchValue.toString(variableToIdentifier, parameterNumerator) + ")";
 		}
 	}
 

@@ -36,8 +36,8 @@ import aletheia.parsergenerator.tokens.NonTerminalToken;
 import aletheia.parsergenerator.tokens.Token;
 
 @AssociatedProduction(left = "A", right =
-{ "openpar", "T", "colon", "T", "pipe", "T", "leftarrow", "I", "closepar" })
-public class A__openpar_T_colon_T_pipe_T_leftarrow_I_closepar_TokenReducer extends ProductionTokenPayloadReducer<Term>
+{ "openpar", "T", "colon", "T", "pipe", "I", "leftarrow", "T", "closepar" })
+public class A__openpar_T_colon_T_pipe_I_leftarrow_T_closepar_TokenReducer extends ProductionTokenPayloadReducer<Term>
 {
 
 	@Override
@@ -46,8 +46,8 @@ public class A__openpar_T_colon_T_pipe_T_leftarrow_I_closepar_TokenReducer exten
 	{
 		Term term = NonTerminalToken.getPayloadFromTokenList(reducees, 1);
 		Term type = NonTerminalToken.getPayloadFromTokenList(reducees, 3);
-		Term value = NonTerminalToken.getPayloadFromTokenList(reducees, 5);
-		Identifier identifier = NonTerminalToken.getPayloadFromTokenList(reducees, 7);
+		Identifier identifier = NonTerminalToken.getPayloadFromTokenList(reducees, 5);
+		Term value = NonTerminalToken.getPayloadFromTokenList(reducees, 7);
 		IdentifiableVariableTerm variable = globals.getContext().identifierToVariable(globals.getTransaction()).get(identifier);
 		if (variable == null)
 			throw new SemanticException(reducees.get(0), "Identifier:" + "'" + identifier + "'" + " not defined");

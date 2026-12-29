@@ -49,11 +49,11 @@ public class FoldingCastTypeTermPhrase extends TermPhrase
 		addBasePhrase(
 				TermPhrase.termPhrase(persistenceManager, transaction, variableToIdentifier, parameterNumerator, null, parameterToIdentifier, term.getType()));
 		addSimpleChunk(new SimpleChunk(" | "));
-		addBasePhrase(
-				TermPhrase.termPhrase(persistenceManager, transaction, variableToIdentifier, parameterNumerator, null, parameterToIdentifier, term.getValue()));
-		addSimpleChunk(new SimpleChunk(" \u2190 "));
 		addBasePhrase(TermPhrase.termPhrase(persistenceManager, transaction, variableToIdentifier, parameterNumerator, null, parameterToIdentifier,
 				term.getVariable()));
+		addSimpleChunk(new SimpleChunk(" \u2190 "));
+		addBasePhrase(
+				TermPhrase.termPhrase(persistenceManager, transaction, variableToIdentifier, parameterNumerator, null, parameterToIdentifier, term.getValue()));
 		addSimpleChunk(new SimpleChunk(")"));
 	}
 
