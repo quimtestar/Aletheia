@@ -508,11 +508,11 @@ public class Automaton implements Serializable
 		Set<AutomatonState> startStates = new HashSet<>();
 		Set<AutomatonState> acceptStates = new HashSet<>();
 		Map<AutomatonState, Map<Character, Set<AutomatonState>>> transitions = new HashMap<>();
+		AutomatonState emptyState = new AutomatonState();
+		startStates.add(emptyState);
+		acceptStates.add(emptyState);
 		for (AutomatonState s : a.startStates)
-		{
 			startStates.add(isomorphism.get(s));
-			acceptStates.add(isomorphism.get(s));
-		}
 		for (AutomatonState s : a.acceptStates)
 			acceptStates.add(isomorphism.get(s));
 		addTransitions(transitions, isomorphism, a.transitions);
