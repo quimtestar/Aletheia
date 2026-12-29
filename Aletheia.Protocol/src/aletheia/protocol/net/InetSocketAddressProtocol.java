@@ -53,7 +53,14 @@ public class InetSocketAddressProtocol extends SocketAddressProtocol<InetSocketA
 	{
 		InetAddress inetAddress = inetAddressProtocol.recv(in);
 		int port = integerProtocol.recv(in);
-		return new InetSocketAddress(inetAddress, port);
+		try
+		{
+			return new InetSocketAddress(inetAddress, port);
+		}
+		catch (IllegalArgumentException e)
+		{
+			throw new ProtocolException(e);
+		}
 	}
 
 	@Override
