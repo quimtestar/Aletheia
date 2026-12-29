@@ -28,6 +28,7 @@ import aletheia.model.identifier.Identifier;
 import aletheia.model.statement.Context;
 import aletheia.model.statement.Specialization;
 import aletheia.model.statement.Statement;
+import aletheia.model.term.Term;
 import aletheia.parser.term.TermParser.ParameterIdentifiedTerm;
 import aletheia.persistence.Transaction;
 
@@ -86,22 +87,20 @@ public class NewSpecialization extends NewStatement
 			}
 			i++;
 
+			Term instance = provedInstance.parameterIdentifidedInstance.getTerm();
+			if (instance.getType() == null)
+				throw new Exception("'" + instance.toString(getTransaction(), ctx) + "' has no type");
 			Statement instanceProof_ = provedInstance.instanceProof;
 			if (instanceProof_ == null)
-				instanceProof_ = ctx.statements(getTransaction()).get(provedInstance.parameterIdentifidedInstance.getTerm());
+				instanceProof_ = ctx.statements(getTransaction()).get(instance);
 			if (instanceProof_ == null)
-				instanceProof_ = ctx.suitableForInstanceProofStatementByTerm(getTransaction(), provedInstance.parameterIdentifidedInstance.getTerm().getType());
+				instanceProof_ = ctx.suitableForInstanceProofStatementByTerm(getTransaction(), instance.getType());
 			if (instanceProof_ == null)
 			{
-				/* XXX Avoiding a weird warning: Resource leak: '<unassigned Closeable value>' is not closed at this location.
-				throw new Exception(
-						"Value proof missing for type: " + provedInstance.parameterIdentifidedInstance.getTerm().getType().toString(getTransaction(), ctx));
-				*/
-				String msg = "Value proof missing for type: " + provedInstance.parameterIdentifidedInstance.getTerm().getType().toString(getTransaction(), ctx);
-				throw new Exception(msg);
+				throw new Exception("Value proof missing for type: " + instance.getType().toString(getTransaction(), ctx));
 			}
 
-			Specialization specialization = ctx.specialize(getTransaction(), statement, provedInstance.parameterIdentifidedInstance.getTerm(), instanceProof_);
+			Specialization specialization = ctx.specialize(getTransaction(), statement, instance, instanceProof_);
 			specialization.updateInstanceParameterIdentification(getTransaction(), provedInstance.parameterIdentifidedInstance.getParameterIdentification());
 			statement = specialization;
 		}

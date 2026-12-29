@@ -63,6 +63,8 @@ public class NewDeclaration extends NewStatement
 			throw new NotActiveContextException();
 
 		Term value = parameterIdentifiedValue.getTerm();
+		if (value.getType() == null)
+			throw new Exception("'" + value.toString(getTransaction(), ctx) + "' has no type");
 		Statement valueProof_ = valueProof;
 		if (valueProof_ == null)
 			valueProof_ = ctx.statements(getTransaction()).get(value);

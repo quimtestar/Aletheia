@@ -259,6 +259,24 @@ public class Specialization extends Statement
 
 	}
 
+	public static class TypelessInstanceException extends InvalidInstanceException
+	{
+		private static final long serialVersionUID = 5387120964418273059L;
+
+		private final Term instance;
+
+		private TypelessInstanceException(Transaction transaction, Context context, Term instance)
+		{
+			super("'" + instance.toString(transaction, context) + "' has no type");
+			this.instance = instance;
+		}
+
+		public Term getInstance()
+		{
+			return instance;
+		}
+	}
+
 	public static class BadInstanceException extends InvalidInstanceException
 	{
 		private static final long serialVersionUID = 1956058202547292190L;
@@ -374,6 +392,8 @@ public class Specialization extends Statement
 		}
 		if (!(context.statements(transaction).containsKey(instanceProof.getVariable())))
 			throw new InstanceProofStatementNotInContextException(instanceProof);
+		if (instance.getType() == null)
+			throw new TypelessInstanceException(transaction, context, instance);
 		if (!instance.getType().equals(instanceProof.getTerm()))
 			throw new InstanceProofStatementDoesntMatchException(instanceProof, instance);
 		Term term = general.getTerm();
