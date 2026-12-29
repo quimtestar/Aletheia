@@ -21,6 +21,7 @@ package aletheia.parser.term.semantic;
 
 import java.util.List;
 
+import aletheia.model.statement.Context;
 import aletheia.model.term.Term;
 import aletheia.parser.term.TermParser.Globals;
 import aletheia.parser.term.TermParser.ProductionTokenPayloadReducer;
@@ -43,14 +44,15 @@ public class St__turnstile_TokenReducer extends ProductionTokenPayloadReducer<Te
 	{
 		ReferenceType referenceType = NonTerminalToken.findLastPayloadInList(antecedents, new TaggedNonTerminalSymbol("Rt"));
 
-		if (globals.getContext() == null)
+		Context context = antecedentContext(globals, antecedents);
+		if (context == null)
 			throw new SemanticException(reducees, "Cannot refer to the consequent without a context");
 		if (referenceType != ReferenceType.TYPE)
 			throw new SemanticException(reducees, "Invalid reference type to the consequent");
 		if (globals.getParameterIdentifiers() != null)
-			globals.getParameterIdentifiers().putAll(globals.getContext().getConsequent()
-					.parameterIdentifierMap(globals.getContext().consequentParameterIdentification(globals.getTransaction())));
-		return globals.getContext().getConsequent();
+			globals.getParameterIdentifiers()
+					.putAll(context.getConsequent().parameterIdentifierMap(context.consequentParameterIdentification(globals.getTransaction())));
+		return context.getConsequent();
 	}
 
 }

@@ -276,7 +276,7 @@ public class TermParser extends Parser
 		protected Context antecedentContext(Globals globals, List<Token<? extends Symbol>> antecedents) throws SemanticException
 		{
 			NonTerminalToken<?, Context> ctxToken = NonTerminalToken.findLastInList(antecedents, new TaggedNonTerminalSymbol("Sc"),
-					new TaggedNonTerminalSymbol("R_t"));
+					new TaggedNonTerminalSymbol("Rt"));
 			return ctxToken == null ? globals.getContext() : ctxToken.getPayload();
 		}
 
