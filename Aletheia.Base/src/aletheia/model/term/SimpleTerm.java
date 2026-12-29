@@ -67,28 +67,29 @@ public abstract class SimpleTerm extends Term
 	}
 
 	/**
-	 * The consequent of a simple term is itself.
+	 * The consequent of a simple term is itself applied to as many new
+	 * parameters as its type has. The new parameters are added in order to the
+	 * collection, if not null. The type of a parameter might depend on the
+	 * previous ones, so use a list if the order matters.
 	 */
 	@Override
 	public SimpleTerm consequent(Collection<ParameterVariableTerm> parameters)
 	{
-		Term type = getType();
-		if (type == null)
-			return this;
-		List<ParameterVariableTerm> typeParameters = type.parameters();
 		SimpleTerm consequent = this;
-		for (ParameterVariableTerm v : typeParameters)
+		while (consequent.getType() instanceof FunctionTerm)
 		{
-			ParameterVariableTerm v_ = new ParameterVariableTerm(v.getType());
+			FunctionTerm type = (FunctionTerm) consequent.getType();
+			ParameterVariableTerm v = new ParameterVariableTerm(type.getParameter().getType());
 			try
 			{
-				consequent = new CompositionTerm(consequent, v_);
+				consequent = new CompositionTerm(consequent, v);
 			}
 			catch (CompositionTypeException e)
 			{
 				throw new RuntimeException(e);
 			}
-			parameters.add(v_);
+			if (parameters != null)
+				parameters.add(v);
 		}
 		return consequent;
 	}
