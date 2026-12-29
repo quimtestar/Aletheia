@@ -1119,6 +1119,11 @@ public abstract class Term implements Serializable, Exportable
 					{
 						if (assignableVarsLeft.contains(var))
 						{
+							// A term with a parameter of an enclosing function can't be
+							// assigned: the parameter would get out of its scope.
+							for (ParameterCorrespondence pc_ = e.parameterCorrespondence; pc_ != null; pc_ = pc_.parent)
+								if (e.termRight.isFreeVariable(pc_.varRight))
+									return null;
 							Term t = assignMapLeft.get(var);
 							if (t == null)
 							{
@@ -1158,6 +1163,11 @@ public abstract class Term implements Serializable, Exportable
 					{
 						if (assignableVarsRight.contains(var))
 						{
+							// A term with a parameter of an enclosing function can't be
+							// assigned: the parameter would get out of its scope.
+							for (ParameterCorrespondence pc_ = e.parameterCorrespondence; pc_ != null; pc_ = pc_.parent)
+								if (e.termLeft.isFreeVariable(pc_.varLeft))
+									return null;
 							Term t = assignMapRight.get(var);
 							if (t == null)
 							{
