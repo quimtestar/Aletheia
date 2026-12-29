@@ -519,7 +519,7 @@ public class LexerParser extends Parser
 				throws SemanticException
 		{
 			int n = ((NumberToken) reducees.get(0)).getN();
-			int m = ((NumberToken) reducees.get(1)).getN();
+			int m = ((NumberToken) reducees.get(2)).getN();
 			return new int[]
 			{ n, m };
 		}
