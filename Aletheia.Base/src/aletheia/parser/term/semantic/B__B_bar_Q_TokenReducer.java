@@ -45,6 +45,8 @@ public class B__B_bar_Q_TokenReducer extends ProductionTokenPayloadReducer<Term>
 	{
 		Term term = NonTerminalToken.getPayloadFromTokenList(reducees, 0);
 		Term oldTerm = NonTerminalToken.getPayloadFromTokenList(reducees, 2);
+		if (oldTerm.getType() == null)
+			throw new SemanticException(reducees.get(2), "Typeless term to extract");
 		ParameterVariableTerm param = new ParameterVariableTerm(oldTerm.getType());
 		try
 		{
