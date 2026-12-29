@@ -1096,21 +1096,13 @@ public class Context extends Statement
 						Context ctx_ = st.getContext(transaction);
 						st.deleteAuthorityNoCheckSignedProof(transaction);
 						st.deleteLocal(transaction);
+						Identifier identifier = st.identifier(transaction);
 						getPersistenceManager().deleteStatement(transaction, st);
 						Iterable<StateListener> listeners = ctx_.stateListeners();
 						synchronized (listeners)
 						{
-							Identifier identifier = null;
-							boolean first = true;
-							for (StateListener listener : ctx_.stateListeners())
-							{
-								if (first)
-								{
-									identifier = st.identifier(transaction);
-									first = false;
-								}
+							for (StateListener listener : listeners)
 								listener.statementDeletedFromContext(transaction, ctx_, st, identifier);
-							}
 						}
 					}
 				}
@@ -1121,6 +1113,7 @@ public class Context extends Statement
 		}
 
 		boolean proved = statement.proved(transaction);
+		Identifier identifier = statement.identifier(transaction);
 		getPersistenceManager().deleteStatement(transaction, statement);
 		if (proved)
 		{
@@ -1133,17 +1126,8 @@ public class Context extends Statement
 		Iterable<StateListener> listeners = stateListeners();
 		synchronized (listeners)
 		{
-			Identifier identifier = null;
-			boolean first = true;
-			for (StateListener listener : stateListeners())
-			{
-				if (first)
-				{
-					identifier = statement.identifier(transaction);
-					first = false;
-				}
+			for (StateListener listener : listeners)
 				listener.statementDeletedFromContext(transaction, this, statement, identifier);
-			}
 		}
 	}
 

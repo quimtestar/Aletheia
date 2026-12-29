@@ -226,22 +226,13 @@ public class RootContext extends Context
 						Context ctx_ = st.getContext(transaction);
 						st.deleteAuthorityNoCheckSignedProof(transaction);
 						st.deleteLocal(transaction);
+						Identifier identifier = st.identifier(transaction);
 						getPersistenceManager().deleteStatement(transaction, st);
 						Iterable<StateListener> listeners = ctx_.stateListeners();
 						synchronized (listeners)
 						{
-							Identifier identifier = null;
-							boolean first = true;
 							for (StateListener listener : listeners)
-							{
-								if (first)
-								{
-									identifier = st.identifier(transaction);
-									first = false;
-								}
-								listener.statementDeletedFromContext(transaction, this, st, identifier);
-							}
-
+								listener.statementDeletedFromContext(transaction, ctx_, st, identifier);
 						}
 					}
 				}
