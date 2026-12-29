@@ -43,7 +43,11 @@ public class ParameterVariableTerm extends VariableTerm
 	{
 		if (!(term instanceof ParameterVariableTerm))
 			return false;
-		return parameterMap.getOrDefault(this, this) == term;
+		ParameterVariableTerm mapped = parameterMap.get(this);
+		if (mapped != null)
+			return mapped == term;
+		// This parameter is free here, so it must be free in the other term too.
+		return this == term && !parameterMap.containsValue(this);
 	}
 
 	@Override
