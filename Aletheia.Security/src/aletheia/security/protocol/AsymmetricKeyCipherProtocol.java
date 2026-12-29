@@ -105,7 +105,7 @@ public abstract class AsymmetricKeyCipherProtocol<T> extends CipherProtocol<T>
 		}
 		catch (GeneralSecurityException e)
 		{
-			throw new CipherException(e);
+			throw new ProtocolException(e);
 		}
 		finally
 		{

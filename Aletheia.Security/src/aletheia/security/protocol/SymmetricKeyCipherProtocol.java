@@ -23,6 +23,7 @@ import java.io.DataInput;
 import java.io.DataInputStream;
 import java.io.DataOutput;
 import java.io.DataOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 
@@ -117,7 +118,7 @@ public class SymmetricKeyCipherProtocol<T> extends CipherProtocol<T>
 		{
 			final Cipher cipher = Cipher.getInstance(algorithm);
 			cipher.init(Cipher.DECRYPT_MODE, getKey());
-			SegmentedInputStream sis = new SegmentedInputStream()
+			class DecipheringInputStream extends SegmentedInputStream
 			{
 				private boolean ended = false;
 
@@ -146,13 +147,27 @@ public class SymmetricKeyCipherProtocol<T> extends CipherProtocol<T>
 						throw new ExceptionCapsule(new ProtocolException(e));
 					}
 				}
-			};
-			T t = getInner().recv(new DataInputStream(sis));
-			return t;
+			}
+			DecipheringInputStream dis = new DecipheringInputStream();
+			try
+			{
+				T t = getInner().recv(new DataInputStream(dis));
+				// Consume the remaining segments, up to the ending mark.
+				dis.skip(Long.MAX_VALUE);
+				return t;
+			}
+			catch (EOFException e)
+			{
+				// If the end has been reached on the deciphered data, not on the
+				// source, the data is wrong.
+				if (dis.ended)
+					throw new ProtocolException(e);
+				throw e;
+			}
 		}
 		catch (GeneralSecurityException e)
 		{
-			throw new CipherException(e);
+			throw new ProtocolException(e);
 		}
 		catch (ExceptionCapsule e)
 		{
