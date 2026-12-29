@@ -444,10 +444,10 @@ public class FunctionTerm extends Term
 				DiffInfo diffParamType = ((DiffInfoFunction) di).diffParamType;
 				DiffInfo diffBody = ((DiffInfoFunction) di).diffBody;
 				ParameterVariableTerm parameter = ((DiffInfoFunction) di).getParameter();
-				Term body = ((DiffInfoFunction) di).getBody();
+				FunctionTerm otherFunction = (FunctionTerm) ((DiffInfoFunction) di).other;
 				String sType = diffParamType.toStringRight(variableToIdentifier, parameterNumerator);
 				String sParameter = null;
-				if (body.isFreeVariable(parameter))
+				if (otherFunction.getBody().isFreeVariable(otherFunction.getParameter()))
 				{
 					parameterNumerator.numberParameter(parameter);
 					numberedParameters++;
