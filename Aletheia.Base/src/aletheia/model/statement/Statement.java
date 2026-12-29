@@ -2077,7 +2077,7 @@ public abstract class Statement implements Exportable
 						if (st instanceof UnfoldingContext)
 						{
 							Declaration dec = ((UnfoldingContext) st).getDeclaration(transaction);
-							if (getContext(transaction).statements(transaction).containsKey(dec.getVariable()))
+							if (!isDescendent(transaction, dec))
 								term = new FoldingCastTypeTerm(term, st.getTerm().replace(replaceMap), dec.getVariable(), dec.getValue());
 						}
 						Term old = proofs.put(st, term);
