@@ -35,7 +35,7 @@ public class ParameterIdentificationTest0001 extends Test
 	public void run() throws Exception
 	{
 		ParameterIdentificationProtocol pip = new ParameterIdentificationProtocol(0);
-		ParameterIdentification pi = ParameterIdentification.parse("<a,b -> () <c> >");
+		ParameterIdentification pi = ParameterIdentification.parse("<a;b -> () <c> >");
 		ByteArrayOutputStream baos = new ByteArrayOutputStream();
 		pip.send(new DataOutputStream(baos), pi);
 		baos.close();

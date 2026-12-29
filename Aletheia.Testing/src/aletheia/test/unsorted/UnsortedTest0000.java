@@ -44,7 +44,7 @@ public class UnsortedTest0000 extends TransactionalBerkeleyDBPersistenceManagerT
 		Context context = persistenceManager.getContext(transaction, UUID.fromString("4504a57e-e713-4783-a2f7-66f64ef5028c"));
 		CloseableMap<Term, CloseableSet<Statement>> localStatementsByTerm = context.localStatementsByTerm(transaction);
 		Term term = context.parseTerm(transaction,
-				"<@0:Set, Set.In @0 (Set.bCoproduct X Y), @1:Set, Set.In @1 (Set.bCoproduct X Y), Prop.And (Prop.And (Set.bCoproduct.element.Lft @1) (Set.bCoproduct.element.Rgt @0)) (Prop.And (Set.In (Set.op.rgt @0) A) (Set.Equal (f (Set.op.rgt @0)) (Set.op.rgt @1))), Set.bCoproduct.element.Lft @0 -> Prop.And (Set.bCoproduct.element.Lft @1) (Set.Equal (Set.op.rgt @0) (Set.op.rgt @1))>");
+				"<@0:Set; Set.In @0 (Set.bCoproduct X Y); @1:Set; Set.In @1 (Set.bCoproduct X Y); Prop.And (Prop.And (Set.bCoproduct.element.Lft @1) (Set.bCoproduct.element.Rgt @0)) (Prop.And (Set.In (Set.op.rgt @0) A) (Set.Equal (f (Set.op.rgt @0)) (Set.op.rgt @1))); Set.bCoproduct.element.Lft @0 -> Prop.And (Set.bCoproduct.element.Lft @1) (Set.Equal (Set.op.rgt @0) (Set.op.rgt @1))>");
 		CloseableSet<Statement> statements = localStatementsByTerm.get(term);
 		for (Statement st : statements)
 			System.out.println(st);

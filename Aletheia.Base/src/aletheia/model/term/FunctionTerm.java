@@ -420,7 +420,7 @@ public class FunctionTerm extends Term
 					sParameter = parameter.toString(variableToIdentifier, parameterNumerator);
 				}
 				if (!first)
-					parameterListStringBuilder.append(", ");
+					parameterListStringBuilder.append("; ");
 				parameterListStringBuilder.append((sParameter != null ? (sParameter + ":") : "") + sType);
 				first = false;
 				di = diffBody;
@@ -454,7 +454,7 @@ public class FunctionTerm extends Term
 					sParameter = parameter.toString(variableToIdentifier, parameterNumerator);
 				}
 				if (!first)
-					parameterListStringBuilder.append(", ");
+					parameterListStringBuilder.append("; ");
 				parameterListStringBuilder.append((sParameter != null ? (sParameter + ":") : "") + sType);
 				first = false;
 				di = diffBody;
@@ -652,7 +652,7 @@ public class FunctionTerm extends Term
 					sParameter = parameter.toString(variableToIdentifier, parameterNumerator);
 				}
 				if (!first)
-					parameterListStringBuilder.append(", ");
+					parameterListStringBuilder.append("; ");
 				parameterListStringBuilder.append((sParameter != null ? (sParameter + ":") : "") + sDomain);
 				first = false;
 				si = siBody;

@@ -66,7 +66,7 @@ public class FunctionParameterIdentification extends ParameterIdentification
 		while (pi instanceof FunctionParameterIdentification)
 		{
 			if (!first)
-				builder.append(", ");
+				builder.append("; ");
 			first = false;
 			FunctionParameterIdentification fpi = (FunctionParameterIdentification) pi;
 			if (fpi.getParameter() != null)
