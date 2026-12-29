@@ -274,46 +274,40 @@ public class Grammar implements Serializable
 						Symbol s = prod.getRight().get(i);
 						if (s instanceof NonTerminalSymbol)
 						{
-							if (i + 1 < prod.getRight().size())
+							for (int j = i + 1; j < prod.getRight().size(); j++)
 							{
-								for (int j = i + 1; j < prod.getRight().size(); j++)
-								{
-									Symbol s_ = prod.getRight().get(j);
-									if (s_ instanceof TerminalSymbol)
-									{
-										if (!nextSymbols.get(s).contains(s_))
-										{
-											nextSymbols.get(s).add((TerminalSymbol) s_);
-											add = true;
-										}
-										continue a;
-									}
-									else if (s_ instanceof NonTerminalSymbol)
-									{
-										for (TerminalSymbol s__ : firstSymbols((NonTerminalSymbol) s_))
-										{
-											if (!nextSymbols.get(s).contains(s__))
-											{
-												nextSymbols.get(s).add(s__);
-												add = true;
-											}
-										}
-										if (!nullableSymbol((NonTerminalSymbol) s_))
-											continue a;
-									}
-									else
-										throw new Error();
-								}
-							}
-							else
-							{
-								for (TerminalSymbol s_ : nextSymbols.get(prod.getLeft()))
+								Symbol s_ = prod.getRight().get(j);
+								if (s_ instanceof TerminalSymbol)
 								{
 									if (!nextSymbols.get(s).contains(s_))
 									{
-										nextSymbols.get(s).add(s_);
+										nextSymbols.get(s).add((TerminalSymbol) s_);
 										add = true;
 									}
+									continue a;
+								}
+								else if (s_ instanceof NonTerminalSymbol)
+								{
+									for (TerminalSymbol s__ : firstSymbols((NonTerminalSymbol) s_))
+									{
+										if (!nextSymbols.get(s).contains(s__))
+										{
+											nextSymbols.get(s).add(s__);
+											add = true;
+										}
+									}
+									if (!nullableSymbol((NonTerminalSymbol) s_))
+										continue a;
+								}
+								else
+									throw new Error();
+							}
+							for (TerminalSymbol s_ : nextSymbols.get(prod.getLeft()))
+							{
+								if (!nextSymbols.get(s).contains(s_))
+								{
+									nextSymbols.get(s).add(s_);
+									add = true;
 								}
 							}
 						}
