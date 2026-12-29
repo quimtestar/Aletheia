@@ -35,7 +35,7 @@ public class DoubleProtocol extends Protocol<Double>
 	public DoubleProtocol(int requiredVersion)
 	{
 		super(0);
-		checkVersionAvailability(DateProtocol.class, requiredVersion);
+		checkVersionAvailability(DoubleProtocol.class, requiredVersion);
 	}
 
 	@Override
