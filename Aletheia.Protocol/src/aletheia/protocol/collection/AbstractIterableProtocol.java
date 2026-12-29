@@ -65,7 +65,7 @@ public abstract class AbstractIterableProtocol<E, I extends Iterable<E>> extends
 			throw new ProtocolException();
 		try
 		{
-			ArrayList<E> list = new ArrayList<>(n);
+			ArrayList<E> list = new ArrayList<>(Math.min(n, maxInitialCapacity));
 			for (int i = 0; i < n; i++)
 				list.add(elementProtocol.recv(in));
 			return makeIterable(list);

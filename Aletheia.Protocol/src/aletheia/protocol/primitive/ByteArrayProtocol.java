@@ -22,6 +22,7 @@ package aletheia.protocol.primitive;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
+import java.util.Arrays;
 
 import aletheia.protocol.AllocateProtocolException;
 import aletheia.protocol.Protocol;
@@ -32,6 +33,7 @@ import aletheia.protocol.ProtocolInfo;
 public class ByteArrayProtocol extends Protocol<byte[]>
 {
 	private final static int skipBuffLen = 4096;
+	private final static int recvBuffLen = 64 * 1024;
 
 	private final IntegerProtocol integerProtocol;
 
@@ -62,8 +64,16 @@ public class ByteArrayProtocol extends Protocol<byte[]>
 			throw new ProtocolException();
 		try
 		{
-			byte[] a = new byte[n];
+			// The received size can't be trusted, so the array grows as the data
+			// arrives.
+			byte[] a = new byte[Math.min(n, recvBuffLen)];
 			in.readFully(a);
+			while (a.length < n)
+			{
+				int length = a.length;
+				a = Arrays.copyOf(a, (int) Math.min(n, 2l * length));
+				in.readFully(a, length, a.length - length);
+			}
 			return a;
 		}
 		catch (OutOfMemoryError e)

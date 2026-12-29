@@ -68,7 +68,7 @@ public abstract class AbstractMapProtocol<K, V, M extends Map<K, V>> extends Pro
 		int n = integerProtocol.recv(in);
 		if (n < 0)
 			throw new ProtocolException();
-		M map = makeMap(n);
+		M map = makeMap(Math.min(n, maxInitialCapacity));
 		for (int i = 0; i < n; i++)
 		{
 			K key = keyProtocol.recv(in);

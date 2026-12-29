@@ -40,6 +40,11 @@ import aletheia.utilities.collections.ArrayAsList;
 @ProtocolInfo(availableVersions = 0)
 public abstract class Protocol<T>
 {
+	/**
+	 * Maximum number of elements to allocate memory for before having received
+	 * them. The received sizes can't be trusted.
+	 */
+	protected static final int maxInitialCapacity = 1024;
 
 	public static abstract class ProtocolVersionException extends RuntimeException
 	{

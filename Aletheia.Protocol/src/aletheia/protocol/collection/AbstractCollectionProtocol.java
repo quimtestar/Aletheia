@@ -63,7 +63,7 @@ public abstract class AbstractCollectionProtocol<E, C extends Collection<E>> ext
 		int n = integerProtocol.recv(in);
 		if (n < 0)
 			throw new ProtocolException();
-		C c = makeCollection(n);
+		C c = makeCollection(Math.min(n, maxInitialCapacity));
 		for (int i = 0; i < n; i++)
 			c.add(elementProtocol.recv(in));
 		return c;
