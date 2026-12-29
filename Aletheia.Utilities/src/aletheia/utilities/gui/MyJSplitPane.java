@@ -25,7 +25,6 @@ import java.awt.Graphics;
 import javax.swing.JButton;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import javax.swing.plaf.SplitPaneUI;
 import javax.swing.plaf.basic.BasicSplitPaneDivider;
 import javax.swing.plaf.basic.BasicSplitPaneUI;
@@ -33,7 +32,7 @@ import javax.swing.plaf.basic.BasicSplitPaneUI;
 /**
  * An extension of the JSplitPane with the capability of setting de divider
  * position even if the container is not valid. The desired position is saved to
- * use when we get validated.
+ * use once we get painted.
  *
  * @see #setDividerLocationOrCollapseWhenValid(double)
  *
@@ -42,8 +41,6 @@ import javax.swing.plaf.basic.BasicSplitPaneUI;
 public class MyJSplitPane extends JSplitPane
 {
 	private static final long serialVersionUID = -5114895971103984430L;
-
-	private static final int delay = 250;
 
 	public MyJSplitPane()
 	{
@@ -69,27 +66,23 @@ public class MyJSplitPane extends JSplitPane
 		super(newOrientation, newContinuousLayout, newLeftComponent, newRightComponent);
 	}
 
-	private boolean setProportionalLocationWhenValid = false;
-	private double proportionalLocationWhenValid;
+	private boolean setProportionalLocationWhenPainted = false;
+	private double proportionalLocationWhenPainted;
 
-	private synchronized void updateProportionalLocationWhenValid()
+	private void locateDivider()
 	{
-		if (setProportionalLocationWhenValid && isValid())
+		synchronized (getTreeLock())
 		{
-			// The divider is located right away and, since the window might be
-			// resized just after being shown, it's located again after a delay.
-			SwingUtilities.invokeLater(this::locateDivider);
-			Timer timer = new Timer(delay, e -> locateDivider());
-			timer.setRepeats(false);
-			timer.start();
-			setProportionalLocationWhenValid = false;
+			if (!setProportionalLocationWhenPainted)
+				return;
+			setProportionalLocationWhenPainted = false;
+			// The layout must be up to date before and after moving the divider;
+			// if not, a simultaneous resizing would open the collapsed side.
+			validate();
+			setDividerLocationOrCollapse(proportionalLocationWhenPainted);
+			setLastDividerLocation(getDividerLocation());
+			validate();
 		}
-	}
-
-	private synchronized void locateDivider()
-	{
-		setDividerLocationOrCollapse(proportionalLocationWhenValid);
-		setLastDividerLocation(getDividerLocation());
 	}
 
 	private BasicSplitPaneDivider getBasicSplitPaneDivider()
@@ -127,7 +120,7 @@ public class MyJSplitPane extends JSplitPane
 	private void collapse(JButton b)
 	{
 		if (b != null)
-			b.doClick();
+			b.doClick(0);
 	}
 
 	private void collapseLeft()
@@ -177,44 +170,30 @@ public class MyJSplitPane extends JSplitPane
 	}
 
 	@Override
-	public void validate()
-	{
-		synchronized (getTreeLock())
-		{
-			super.validate();
-			updateProportionalLocationWhenValid();
-		}
-	}
-
-	@Override
-	protected void validateTree()
-	{
-		super.validateTree();
-		updateProportionalLocationWhenValid();
-	}
-
-	@Override
 	public void paint(Graphics g)
 	{
-		updateProportionalLocationWhenValid();
 		super.paint(g);
+		if (setProportionalLocationWhenPainted)
+			SwingUtilities.invokeLater(this::locateDivider);
 	}
 
 	/**
-	 * If the parent container is valid we call to the
+	 * If this component and its parent container are valid we call to the
 	 * {@link #setDividerLocationOrCollapse(double)} inmediately. If not, we
-	 * save the value which will be in a subsequent call to {@link #validate()},
-	 * {@link #validateTree()} or {@link #paint(Graphics)}.
+	 * save the value and the divider will be located just after the first
+	 * {@link #paint(Graphics)}. Before being painted, a change of the size would
+	 * open the collapsed side again.
 	 */
-	public synchronized void setDividerLocationOrCollapseWhenValid(double proportionalLocation)
+	public void setDividerLocationOrCollapseWhenValid(double proportionalLocation)
 	{
 		if (isValid() && getParent() != null && getParent().isValid())
 			setDividerLocationOrCollapse(proportionalLocation);
 		else
-		{
-			setProportionalLocationWhenValid = true;
-			proportionalLocationWhenValid = proportionalLocation;
-		}
+			synchronized (getTreeLock())
+			{
+				setProportionalLocationWhenPainted = true;
+				proportionalLocationWhenPainted = proportionalLocation;
+			}
 	}
 
 }
