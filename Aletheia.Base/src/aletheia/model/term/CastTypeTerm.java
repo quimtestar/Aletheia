@@ -83,7 +83,7 @@ public abstract class CastTypeTerm extends AtomicTerm
 		if (!(term instanceof CastTypeTerm))
 			return false;
 		CastTypeTerm castTypeTerm = (CastTypeTerm) term;
-		if (!this.term.equals(castTypeTerm.term))
+		if (!this.term.equals(castTypeTerm.term, parameterMap))
 			return false;
 		return true;
 	}

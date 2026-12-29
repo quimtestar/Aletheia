@@ -102,7 +102,7 @@ public class FoldingCastTypeTerm extends CastTypeTerm
 		if (!(term instanceof FoldingCastTypeTerm) || !super.equals(term, parameterMap))
 			return false;
 		FoldingCastTypeTerm castTypeTerm = (FoldingCastTypeTerm) term;
-		if (!variable.equals(castTypeTerm.variable) || !value.equals(castTypeTerm.value))
+		if (!variable.equals(castTypeTerm.variable) || !value.equals(castTypeTerm.value, parameterMap))
 			return false;
 		return true;
 	}
