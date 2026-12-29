@@ -189,7 +189,7 @@ public abstract class Statement implements Exportable
 			super();
 			this.undefined = undefined;
 			this.undefinedIds = new HashSet<>();
-			Map<IdentifiableVariableTerm, Identifier> var2id = context.variableToIdentifier(transaction);
+			Map<IdentifiableVariableTerm, Identifier> var2id = context == null ? Collections.emptyMap() : context.variableToIdentifier(transaction);
 			for (VariableTerm var : undefined)
 			{
 				Identifier id = var2id.get(var);
