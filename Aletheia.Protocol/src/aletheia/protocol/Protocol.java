@@ -191,7 +191,7 @@ public abstract class Protocol<T>
 		}
 		catch (IOException e)
 		{
-			throw new RuntimeException(e);
+			throw new ProtocolException(e);
 		}
 	}
 
