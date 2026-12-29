@@ -24,7 +24,6 @@ import java.util.Stack;
 
 import aletheia.model.identifier.Identifier;
 import aletheia.model.parameteridentification.ParameterIdentification;
-import aletheia.model.term.CompositionTerm;
 import aletheia.model.term.FunctionTerm;
 import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.ParameterVariableTerm;
@@ -73,9 +72,9 @@ public class ProjectionTermPhrase extends TermPhrase
 	}
 
 	@Override
-	public CompositionTerm getTerm()
+	public ProjectionTerm getTerm()
 	{
-		return (CompositionTerm) super.getTerm();
+		return (ProjectionTerm) super.getTerm();
 	}
 
 }

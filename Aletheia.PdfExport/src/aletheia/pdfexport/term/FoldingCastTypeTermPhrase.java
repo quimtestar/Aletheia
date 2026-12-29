@@ -26,7 +26,6 @@ import aletheia.model.parameteridentification.ParameterIdentification;
 import aletheia.model.term.FoldingCastTypeTerm;
 import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.ParameterVariableTerm;
-import aletheia.model.term.ProjectedCastTypeTerm;
 import aletheia.model.term.Term;
 import aletheia.pdfexport.SimpleChunk;
 import aletheia.persistence.PersistenceManager;
@@ -58,9 +57,9 @@ public class FoldingCastTypeTermPhrase extends TermPhrase
 	}
 
 	@Override
-	public ProjectedCastTypeTerm getTerm()
+	public FoldingCastTypeTerm getTerm()
 	{
-		return (ProjectedCastTypeTerm) super.getTerm();
+		return (FoldingCastTypeTerm) super.getTerm();
 	}
 
 }

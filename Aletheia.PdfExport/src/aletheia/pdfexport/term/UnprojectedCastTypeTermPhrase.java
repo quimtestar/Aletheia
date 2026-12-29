@@ -25,7 +25,6 @@ import aletheia.model.identifier.Identifier;
 import aletheia.model.parameteridentification.ParameterIdentification;
 import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.ParameterVariableTerm;
-import aletheia.model.term.ProjectedCastTypeTerm;
 import aletheia.model.term.Term;
 import aletheia.model.term.UnprojectedCastTypeTerm;
 import aletheia.pdfexport.SimpleChunk;
@@ -48,9 +47,9 @@ public class UnprojectedCastTypeTermPhrase extends TermPhrase
 	}
 
 	@Override
-	public ProjectedCastTypeTerm getTerm()
+	public UnprojectedCastTypeTerm getTerm()
 	{
-		return (ProjectedCastTypeTerm) super.getTerm();
+		return (UnprojectedCastTypeTerm) super.getTerm();
 	}
 
 }
