@@ -2365,12 +2365,15 @@ public class Context extends Statement
 		Context subCtx = openSubContext(transaction, term);
 		if (statement instanceof Context)
 		{
+			/* An unfolding context can have more assumptions than its term has parameters. */
+			int size = subCtx.getAssumptionList(transaction).size();
 			for (Assumption ass : ((Context) statement).getAssumptionList(transaction))
 			{
-				if (ass.getIdentifier() != null)
+				int i = identifiers.size() + ass.getOrder();
+				if (i < size && ass.getIdentifier() != null)
 					try
 					{
-						subCtx.getAssumptionList(transaction).get(identifiers.size() + ass.getOrder()).identify(transaction, ass.getIdentifier());
+						subCtx.getAssumptionList(transaction).get(i).identify(transaction, ass.getIdentifier());
 					}
 					catch (NomenclatorException e)
 					{
