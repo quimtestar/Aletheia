@@ -390,38 +390,42 @@ public class ProjectionTerm extends AtomicTerm
 		@Override
 		public String toString(Map<IdentifiableVariableTerm, Identifier> variableToIdentifier, ParameterNumerator parameterNumerator)
 		{
-			SearchInfo si = this;
-			class StackEntry
+			if (searchFunction instanceof SearchInfoFunction)
 			{
-				final FunctionTerm functionTerm;
-				final SearchInfo searchDomain;
-
-				StackEntry(FunctionTerm functionTerm, SearchInfo searchDomain)
+				SearchInfo si = this;
+				class StackEntry
 				{
-					super();
-					this.functionTerm = functionTerm;
-					this.searchDomain = searchDomain;
-				}
+					final FunctionTerm functionTerm;
+					final SearchInfo searchDomain;
 
+					StackEntry(FunctionTerm functionTerm, SearchInfo searchDomain)
+					{
+						super();
+						this.functionTerm = functionTerm;
+						this.searchDomain = searchDomain;
+					}
+
+				}
+				Stack<StackEntry> stack = new Stack<>();
+				while (si instanceof SearchInfoProjection && ((SearchInfoProjection) si).searchFunction instanceof SearchInfoFunction)
+				{
+					SearchInfoFunction searchFunction = (SearchInfoFunction) (((SearchInfoProjection) si).searchFunction);
+					stack.push(new StackEntry(searchFunction.getFunctionTerm(), searchFunction.searchDomain));
+					si = searchFunction.searchBody;
+				}
+				int nProjections = stack.size();
+				while (!stack.isEmpty())
+				{
+					StackEntry se = stack.pop();
+					si = se.functionTerm.new SearchInfoFunction(se.searchDomain, si);
+				}
+				StringBuilder stringBuilder = new StringBuilder(si.toString(variableToIdentifier, parameterNumerator));
+				for (int i = 0; i < nProjections; i++)
+					stringBuilder.append("*");
+				return stringBuilder.toString();
 			}
-			;
-			Stack<StackEntry> stack = new Stack<>();
-			while (si instanceof SearchInfoProjection)
-			{
-				SearchInfoFunction searchFunction = (SearchInfoFunction) (((SearchInfoProjection) si).searchFunction);
-				stack.push(new StackEntry(searchFunction.getFunctionTerm(), searchFunction.searchDomain));
-				si = searchFunction.searchBody;
-			}
-			int nProjections = stack.size();
-			while (!stack.isEmpty())
-			{
-				StackEntry se = stack.pop();
-				si = se.functionTerm.new SearchInfoFunction(se.searchDomain, si);
-			}
-			StringBuilder stringBuilder = new StringBuilder(si.toString(variableToIdentifier, parameterNumerator));
-			for (int i = 0; i < nProjections; i++)
-				stringBuilder.append("*");
-			return stringBuilder.toString();
+			else
+				return searchFunction.toString(variableToIdentifier, parameterNumerator) + "*";
 		}
 	}
 
