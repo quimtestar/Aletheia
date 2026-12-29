@@ -255,9 +255,11 @@ public class UnfoldingContext extends Context
 	{
 		try
 		{
-			return context.openUnfoldingSubContext(transaction, getUuid(), getTerm(), getDeclaration(transaction));
+			UnfoldingContext undeleted = context.openUnfoldingSubContext(transaction, getUuid(), getTerm(), getDeclaration(transaction));
+			undeleted.updateConsequentParameterIdentification(transaction, getConsequentParameterIdentification());
+			return undeleted;
 		}
-		catch (StatementException e)
+		catch (StatementException | SignatureIsValidException e)
 		{
 			throw new UndeleteStatementException(e);
 		}

@@ -562,9 +562,11 @@ public class Specialization extends Statement
 	{
 		try
 		{
-			return context.specialize(transaction, getUuid(), getGeneral(transaction), getInstance(), getInstanceProof(transaction));
+			Specialization undeleted = context.specialize(transaction, getUuid(), getGeneral(transaction), getInstance(), getInstanceProof(transaction));
+			undeleted.updateInstanceParameterIdentification(transaction, getInstanceParameterIdentification());
+			return undeleted;
 		}
-		catch (StatementException e)
+		catch (StatementException | SignatureIsValidException e)
 		{
 			throw new UndeleteStatementException(e);
 		}

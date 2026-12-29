@@ -393,9 +393,11 @@ public class Declaration extends Statement
 	{
 		try
 		{
-			return context.declare(transaction, getUuid(), getValue(), getValueProof(transaction));
+			Declaration undeleted = context.declare(transaction, getUuid(), getValue(), getValueProof(transaction));
+			undeleted.updateValueParameterIdentification(transaction, getValueParameterIdentification());
+			return undeleted;
 		}
-		catch (StatementException e)
+		catch (StatementException | SignatureIsValidException e)
 		{
 			throw new UndeleteStatementException(e);
 		}

@@ -177,7 +177,16 @@ public class Assumption extends Statement
 	@Override
 	protected Assumption undeleteStatement(Transaction transaction, Context context) throws UndeleteStatementException
 	{
-		return context.assumptions(transaction).get(getOrder());
+		Assumption undeleted = context.assumptions(transaction).get(getOrder());
+		try
+		{
+			undeleted.updateTermParameterIdentification(transaction, getTermParameterIdentification());
+		}
+		catch (SignatureIsValidException e)
+		{
+			throw new UndeleteStatementException(e);
+		}
+		return undeleted;
 	}
 
 	@Override

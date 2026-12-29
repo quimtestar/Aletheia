@@ -351,9 +351,11 @@ public class RootContext extends Context
 	{
 		try
 		{
-			return create(getPersistenceManager(), transaction, getUuid(), getTerm());
+			RootContext undeleted = create(getPersistenceManager(), transaction, getUuid(), getTerm());
+			undeleted.updateConsequentParameterIdentification(transaction, getConsequentParameterIdentification());
+			return undeleted;
 		}
-		catch (StatementException e)
+		catch (StatementException | SignatureIsValidException e)
 		{
 			throw new UndeleteStatementException(e);
 		}

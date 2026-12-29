@@ -2286,9 +2286,11 @@ public class Context extends Statement
 	{
 		try
 		{
-			return context.openSubContext(transaction, getUuid(), getTerm());
+			Context undeleted = context.openSubContext(transaction, getUuid(), getTerm());
+			undeleted.updateConsequentParameterIdentification(transaction, getConsequentParameterIdentification());
+			return undeleted;
 		}
-		catch (StatementException e)
+		catch (StatementException | SignatureIsValidException e)
 		{
 			throw new UndeleteStatementException(e);
 		}
