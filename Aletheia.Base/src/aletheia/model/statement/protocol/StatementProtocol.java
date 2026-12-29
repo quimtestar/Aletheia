@@ -542,7 +542,7 @@ public class StatementProtocol extends PersistentExportableProtocol<Statement>
 		}
 		try
 		{
-			unf.updateConsequentParameterIdentification(getTransaction(), consequentParameterIdentification);
+			unf.updateConsequentParameterIdentification(getTransaction(), consequentParameterIdentification, true);
 		}
 		catch (SignatureIsValidException e)
 		{
@@ -590,7 +590,7 @@ public class StatementProtocol extends PersistentExportableProtocol<Statement>
 		}
 		try
 		{
-			rootCtx.updateConsequentParameterIdentification(getTransaction(), consequentParameterIdentification);
+			rootCtx.updateConsequentParameterIdentification(getTransaction(), consequentParameterIdentification, true);
 		}
 		catch (SignatureIsValidException e)
 		{
