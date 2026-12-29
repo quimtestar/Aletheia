@@ -22,68 +22,43 @@ package aletheia.protocol.collection;
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 
-import aletheia.protocol.AllocateProtocolException;
 import aletheia.protocol.Protocol;
 import aletheia.protocol.ProtocolException;
 import aletheia.protocol.ProtocolInfo;
-import aletheia.protocol.primitive.IntegerProtocol;
 import aletheia.utilities.collections.BufferedList;
 
 @ProtocolInfo(availableVersions = 0)
 public abstract class AbstractIterableProtocol<E, I extends Iterable<E>> extends Protocol<I>
 {
-	private final IntegerProtocol integerProtocol;
-	private final Protocol<E> elementProtocol;
+	private final ListProtocol<E> listProtocol;
 
 	public AbstractIterableProtocol(int requiredVersion, Protocol<E> elementProtocol)
 	{
 		super(0);
 		checkVersionAvailability(AbstractIterableProtocol.class, requiredVersion);
-		this.integerProtocol = new IntegerProtocol(0);
-		this.elementProtocol = elementProtocol;
+		this.listProtocol = new ListProtocol<>(0, elementProtocol);
 	}
 
 	@Override
 	public void send(DataOutput out, I iterable) throws IOException
 	{
-		List<E> list = new BufferedList<>(iterable);
-		integerProtocol.send(out, list.size());
-		for (E e : list)
-			elementProtocol.send(out, e);
+		listProtocol.send(out, new BufferedList<>(iterable));
 	}
 
-	protected abstract I makeIterable(ArrayList<E> list);
+	protected abstract I makeIterable(List<E> list);
 
 	@Override
 	public I recv(DataInput in) throws IOException, ProtocolException
 	{
-		int n = integerProtocol.recv(in);
-		if (n < 0)
-			throw new ProtocolException();
-		try
-		{
-			ArrayList<E> list = new ArrayList<>(Math.min(n, maxInitialCapacity));
-			for (int i = 0; i < n; i++)
-				list.add(elementProtocol.recv(in));
-			return makeIterable(list);
-		}
-		catch (OutOfMemoryError e)
-		{
-			throw new AllocateProtocolException(n, e);
-		}
+		return makeIterable(listProtocol.recv(in));
 	}
 
 	@Override
 	public void skip(DataInput in) throws IOException, ProtocolException
 	{
-		int n = integerProtocol.recv(in);
-		if (n < 0)
-			throw new ProtocolException();
-		for (int i = 0; i < n; i++)
-			elementProtocol.skip(in);
+		listProtocol.skip(in);
 	}
 
 }

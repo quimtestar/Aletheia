@@ -19,7 +19,7 @@
  ******************************************************************************/
 package aletheia.protocol.collection;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import aletheia.protocol.Protocol;
 import aletheia.protocol.ProtocolInfo;
@@ -35,7 +35,7 @@ public class IterableProtocol<E> extends AbstractIterableProtocol<E, Iterable<E>
 	}
 
 	@Override
-	protected Iterable<E> makeIterable(ArrayList<E> list)
+	protected Iterable<E> makeIterable(List<E> list)
 	{
 		return list;
 	}
