@@ -21,7 +21,6 @@ package aletheia.parser.term.semantic;
 
 import java.util.List;
 
-import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.Term;
 import aletheia.parser.term.TermParser.Globals;
 import aletheia.parser.term.TermParser.ProductionTokenPayloadReducer;
@@ -42,13 +41,7 @@ public class Sr__openpar_Sc_St_closepar_TokenReducer extends ProductionTokenPayl
 			throws SemanticException
 	{
 		Term term = NonTerminalToken.getPayloadFromTokenList(reducees, 2);
-		for (IdentifiableVariableTerm v : term.freeIdentifiableVariables())
-		{
-			if (globals.getContext() == null)
-				throw new SemanticException(reducees.get(2), "Referenced term contains free variables");
-			else if (!globals.getContext().statements(globals.getTransaction()).containsKey(v))
-				throw new SemanticException(reducees.get(2), "Referenced term contains free variables not of this context");
-		}
+		checkReferencedTermFreeVariables(globals, reducees.get(2), term);
 		return term;
 	}
 

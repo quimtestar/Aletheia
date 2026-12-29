@@ -34,6 +34,7 @@ import aletheia.model.statement.Context;
 import aletheia.model.statement.Declaration;
 import aletheia.model.statement.Specialization;
 import aletheia.model.statement.Statement;
+import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.ParameterVariableTerm;
 import aletheia.model.term.Term;
 import aletheia.model.term.VariableTerm;
@@ -278,6 +279,21 @@ public class TermParser extends Parser
 			NonTerminalToken<?, Context> ctxToken = NonTerminalToken.findLastInList(antecedents, new TaggedNonTerminalSymbol("Sc"),
 					new TaggedNonTerminalSymbol("Rt"));
 			return ctxToken == null ? globals.getContext() : ctxToken.getPayload();
+		}
+
+		/**
+		 * Checks that all the free variables of a referenced term belong to the
+		 * active context.
+		 */
+		protected void checkReferencedTermFreeVariables(Globals globals, Token<? extends Symbol> token, Term term) throws SemanticException
+		{
+			for (IdentifiableVariableTerm v : term.freeIdentifiableVariables())
+			{
+				if (globals.getContext() == null)
+					throw new SemanticException(token, "Referenced term contains free variables");
+				else if (!globals.getContext().statements(globals.getTransaction()).containsKey(v))
+					throw new SemanticException(token, "Referenced term contains free variables not of this context");
+			}
 		}
 
 	}

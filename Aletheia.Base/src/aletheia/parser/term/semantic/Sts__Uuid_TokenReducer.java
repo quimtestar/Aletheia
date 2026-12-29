@@ -50,7 +50,9 @@ public class Sts__Uuid_TokenReducer extends ProductionTokenPayloadReducer<Term>
 			throw new SemanticException(reducees.get(0), "Statement not found with UUID: " + uuid);
 		try
 		{
-			return dereferenceStatement(statement, referenceType, globals.getParameterIdentifiers());
+			Term term = dereferenceStatement(statement, referenceType, globals.getParameterIdentifiers());
+			checkReferencedTermFreeVariables(globals, reducees.get(0), term);
+			return term;
 		}
 		catch (DereferenceStatementException e)
 		{
