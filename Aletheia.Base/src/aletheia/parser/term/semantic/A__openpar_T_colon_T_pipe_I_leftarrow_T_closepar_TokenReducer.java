@@ -48,6 +48,8 @@ public class A__openpar_T_colon_T_pipe_I_leftarrow_T_closepar_TokenReducer exten
 		Term type = NonTerminalToken.getPayloadFromTokenList(reducees, 3);
 		Identifier identifier = NonTerminalToken.getPayloadFromTokenList(reducees, 5);
 		Term value = NonTerminalToken.getPayloadFromTokenList(reducees, 7);
+		if (globals.getContext() == null)
+			throw new SemanticException(reducees.get(5), "Cannot refer to an identifier in a folding cast without a context");
 		IdentifiableVariableTerm variable = globals.getContext().identifierToVariable(globals.getTransaction()).get(identifier);
 		if (variable == null)
 			throw new SemanticException(reducees.get(0), "Identifier:" + "'" + identifier + "'" + " not defined");

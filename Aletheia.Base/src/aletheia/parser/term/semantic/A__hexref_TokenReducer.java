@@ -42,6 +42,8 @@ public class A__hexref_TokenReducer extends ProductionTokenPayloadReducer<Term>
 			throws SemanticException
 	{
 		String hexRef = TaggedTerminalToken.getTextFromTokenList(reducees, 0);
+		if (globals.getContext() == null)
+			throw new SemanticException(reducees.get(0), "Cannot use a hexadecimal reference without a context");
 		Statement statement = globals.getContext().getStatementByHexRef(globals.getTransaction(), hexRef, 5000);
 		if (statement == null)
 			throw new SemanticException(reducees.get(0), "Reference not found on context");

@@ -46,6 +46,8 @@ public class A__A_bang_I_TokenReducer extends ProductionTokenPayloadReducer<Term
 	{
 		Term term = NonTerminalToken.getPayloadFromTokenList(reducees, 0);
 		Identifier identifier = NonTerminalToken.getPayloadFromTokenList(reducees, 2);
+		if (globals.getContext() == null)
+			throw new SemanticException(reducees.get(2), "Cannot refer to an identifier after the bang without a context");
 		Statement statement = globals.getContext().identifierToStatement(globals.getTransaction()).get(identifier);
 		if (statement instanceof Declaration)
 		{
