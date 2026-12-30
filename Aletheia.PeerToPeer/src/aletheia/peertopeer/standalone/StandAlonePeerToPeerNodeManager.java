@@ -90,7 +90,8 @@ public class StandAlonePeerToPeerNodeManager
 				{
 					logger.error("Server shutdown error", e);
 					e.printStackTrace();
-					System.exit(1);
+					// System.exit would wait forever for this very hook to finish.
+					Runtime.getRuntime().halt(1);
 				}
 			}
 		});
