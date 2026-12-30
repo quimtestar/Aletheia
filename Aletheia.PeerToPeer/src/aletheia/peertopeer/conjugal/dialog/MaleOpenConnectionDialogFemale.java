@@ -63,7 +63,8 @@ public class MaleOpenConnectionDialogFemale extends MaleOpenConnectionDialog
 		catch (ConnectException e)
 		{
 			logger.warn("Exception message to send", e);
-			sendMessage(new OpenConnectionErrorMessage(e.getMessage()));
+			// Not e.getMessage(), which may be null (ConnectTimeoutException).
+			sendMessage(new OpenConnectionErrorMessage(e.toString()));
 		}
 	}
 
