@@ -303,7 +303,6 @@ public class DeferredMessageSet
 			transaction.abort();
 		}
 		addDeferredMessage(deferredMessage, nodeDeferredMessage);
-		asynchronouslyTransmitDeferredMessages(new PrivatePersonResource(recipientUuid));
 	}
 
 	public synchronized void addDeferredMessage(DeferredMessage deferredMessage, NodeDeferredMessage nodeDeferredMessage)
@@ -336,6 +335,7 @@ public class DeferredMessageSet
 			}
 
 		}
+		asynchronouslyTransmitDeferredMessages(new PrivatePersonResource(deferredMessage.getRecipientUuid()));
 	}
 
 	private void cleanExpiredNodeDeferredMessages(UUID recipientUuid)
