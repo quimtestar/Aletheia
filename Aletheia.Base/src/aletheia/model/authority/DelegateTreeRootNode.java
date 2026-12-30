@@ -894,6 +894,8 @@ public class DelegateTreeRootNode extends DelegateTreeNode
 			notifyListenersDelegateTreeChanged(transaction);
 			return true;
 		}
+		// The signature is the same, but the delegates might have been changed.
+		verify(transaction);
 		return false;
 	}
 
