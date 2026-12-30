@@ -58,7 +58,7 @@ public class BerkeleyDBKeyComparator<K> implements Comparator<K>
 					boolean e2 = false;
 					while (true)
 					{
-						if ((i1 >= b1.length) || (i2 >= b1.length))
+						if ((i1 >= b1.length) || (i2 >= b2.length))
 						{
 							if (i1 < b1.length)
 								return +1;
