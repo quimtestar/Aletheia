@@ -108,6 +108,12 @@ public class BerkeleyDBPersistenceGUIFactory extends PersistenceGUIFactory
 		}
 		catch (MustAllowCreateException e)
 		{
+			if (getPreferences().isReadOnly())
+			{
+				JOptionPane.showMessageDialog(parent, MiscUtilities.wrapText("Environment not found in " + getPreferences().getDbFile().getAbsolutePath()
+						+ ". It can't be created in read only mode.", 80), "Error", JOptionPane.ERROR_MESSAGE);
+				throw new RedialogCreatePersistenceManagerException();
+			}
 			int r = JOptionPane.showConfirmDialog(parent, "Environment not found in " + getPreferences().getDbFile().getAbsolutePath() + ". Create?", "",
 					JOptionPane.YES_NO_OPTION);
 			if (r != JOptionPane.YES_OPTION)
