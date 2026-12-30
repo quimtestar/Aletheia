@@ -20,12 +20,11 @@
 package aletheia.peertopeer.statement;
 
 import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.Stack;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import aletheia.model.statement.Context;
 import aletheia.model.statement.RootContext;
@@ -40,14 +39,15 @@ import aletheia.utilities.collections.TrivialCloseableSet;
 public class RemoteSubscription implements Subscription
 {
 	private final PersistenceManager persistenceManager;
+	// Concurrent collections: updated by the connection thread but also read by the persistence listeners.
 	private final Set<UUID> rootContextUuids;
 	private final Map<UUID, RemoteSubContextSubscription> subContextSubscriptions;
 
 	public RemoteSubscription(PersistenceManager persistenceManager)
 	{
 		this.persistenceManager = persistenceManager;
-		this.rootContextUuids = new HashSet<>();
-		this.subContextSubscriptions = new HashMap<>();
+		this.rootContextUuids = ConcurrentHashMap.newKeySet();
+		this.subContextSubscriptions = new ConcurrentHashMap<>();
 	}
 
 	protected PersistenceManager getPersistenceManager()
@@ -62,8 +62,8 @@ public class RemoteSubscription implements Subscription
 
 		private RemoteSubContextSubscription()
 		{
-			this.contextUuids = new HashSet<>();
-			this.proofUuids = new HashSet<>();
+			this.contextUuids = ConcurrentHashMap.newKeySet();
+			this.proofUuids = ConcurrentHashMap.newKeySet();
 		}
 
 		@Override
