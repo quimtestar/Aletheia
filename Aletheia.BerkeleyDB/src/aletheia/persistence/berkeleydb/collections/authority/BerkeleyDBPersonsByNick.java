@@ -328,7 +328,10 @@ public class BerkeleyDBPersonsByNick extends AbstractCloseableMap<String, Closea
 				{
 					int n = 0;
 					while (i.hasNext())
+					{
+						i.next();
 						n++;
+					}
 					return n;
 				}
 				finally
