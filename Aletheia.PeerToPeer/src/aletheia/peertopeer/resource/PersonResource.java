@@ -197,7 +197,7 @@ public class PersonResource extends AbstractPersonResource
 						break;
 					case Signed:
 					{
-						nullableStringProtocol.skip(in);
+						stringProtocol.skip(in);
 						nullableStringProtocol.skip(in);
 						nullableStringProtocol.skip(in);
 						dateProtocol.skip(in);

@@ -145,8 +145,13 @@ public class SignatureRequestProtocol extends PersistentExportableProtocol<Signa
 		uuidListProtocol.skip(in);
 		dateProtocol.skip(in);
 		nullableUuidProtocol.skip(in);
+		while (true)
+		{
+			byte[] segment = byteArrayProtocol.recv(in);
+			if (segment == null || segment.length <= 0)
+				break;
+		}
 		uuidSetProtocol.skip(in);
-		byteArrayProtocol.skip(in);
 	}
 
 }
