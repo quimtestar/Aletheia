@@ -181,7 +181,7 @@ public class BerkeleyDBNodeDeferredMessagesByRecipientCollection extends Abstrac
 			int n = 0;
 			while (true)
 			{
-				NodeDeferredMessageRecipientDateSecondaryKeyData k = transaction.next(cursor);
+				NodeDeferredMessageRecipientDateSecondaryKeyData k = transaction.nextNoDup(cursor);
 				if (k == null)
 					break;
 				n += transaction.count(cursor);

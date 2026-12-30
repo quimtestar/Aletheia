@@ -204,7 +204,7 @@ public abstract class BerkeleyDBAbstractPersonsSet<K> extends AbstractCloseableS
 			int n = 0;
 			while (true)
 			{
-				K k = transaction.next(cursor);
+				K k = transaction.nextNoDup(cursor);
 				if (k == null)
 					break;
 				n += transaction.count(cursor);

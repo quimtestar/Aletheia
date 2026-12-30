@@ -127,7 +127,7 @@ public class BerkeleyDBHookList extends AbstractCloseableList<Hook> implements H
 			int n = 0;
 			while (true)
 			{
-				Long k = transaction.next(cursor);
+				Long k = transaction.nextNoDup(cursor);
 				if (k == null)
 					break;
 				n += transaction.count(cursor);

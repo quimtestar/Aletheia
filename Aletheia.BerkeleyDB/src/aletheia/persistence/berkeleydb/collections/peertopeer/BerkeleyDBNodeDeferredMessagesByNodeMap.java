@@ -154,7 +154,7 @@ public class BerkeleyDBNodeDeferredMessagesByNodeMap extends AbstractCloseableMa
 						NodeDeferredMessageRecipientSecondaryKeyData k = transaction.nextNoDup(cursor);
 						if (k == null)
 							break;
-						n += transaction.count(cursor);
+						n++;
 					}
 					return n;
 				}
