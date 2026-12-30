@@ -62,9 +62,12 @@ public class PersistenceListenerManager
 			return listeners.add(listener);
 		}
 
-		public void remove(L listener)
+		/**
+		 * @return true if the listener was registered.
+		 */
+		public boolean remove(L listener)
 		{
-			listeners.remove(listener);
+			return listeners.remove(listener);
 		}
 
 		public void clear()
@@ -102,13 +105,14 @@ public class PersistenceListenerManager
 			}
 
 			@Override
-			public void remove(L listener)
+			public boolean remove(L listener)
 			{
 				synchronized (ListenersByUuid.this)
 				{
-					super.remove(listener);
+					boolean removed = super.remove(listener);
 					if (isEmpty())
 						map.remove(uuid);
+					return removed;
 				}
 			}
 
@@ -145,11 +149,15 @@ public class PersistenceListenerManager
 			return listeners.add(listener);
 		}
 
-		public synchronized void remove(UUID uuid, L listener)
+		/**
+		 * @return true if the listener was registered.
+		 */
+		public synchronized boolean remove(UUID uuid, L listener)
 		{
 			Listeners<L> listeners = map.get(uuid);
-			if (listeners != null)
-				listeners.remove(listener);
+			if (listeners == null)
+				return false;
+			return listeners.remove(listener);
 		}
 
 		public synchronized Iterable<L> iterable(UUID uuid)
