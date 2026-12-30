@@ -686,8 +686,9 @@ public class DelegateTreeRootNode extends DelegateTreeNode
 							stack.pop();
 						if (stack.isEmpty())
 							return null;
-						else
-							return stack.peek().next();
+						DelegateTreeSubNode subNode = stack.peek().next();
+						stack.push(subNode.localDelegateTreeSubNodeMap(transaction).values().iterator());
+						return subNode;
 					}
 
 					@Override
