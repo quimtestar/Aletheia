@@ -25,6 +25,7 @@ import java.io.Reader;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +38,7 @@ import aletheia.model.statement.Statement;
 import aletheia.model.term.IdentifiableVariableTerm;
 import aletheia.model.term.ParameterVariableTerm;
 import aletheia.model.term.Term;
+import aletheia.model.term.Term.ComposeTypeException;
 import aletheia.model.term.VariableTerm;
 import aletheia.parser.AletheiaParserConstants;
 import aletheia.parser.AletheiaParserGenerator;
@@ -294,6 +296,32 @@ public class TermParser extends Parser
 				else if (!globals.getContext().statements(globals.getTransaction()).containsKey(v))
 					throw new SemanticException(token, "Referenced term contains free variables not of this context");
 			}
+		}
+
+		/**
+		 * Composes a term with a tail and assigns to the parameters of the result
+		 * the identifiers of the corresponding parameters of the original term.
+		 */
+		protected Term composeKeepingParameterIdentifiers(Globals globals, Term term, Term tail) throws ComposeTypeException
+		{
+			Term composed = term.compose(tail);
+			if (globals.getParameterIdentifiers() != null)
+			{
+				Iterator<ParameterVariableTerm> i0 = term.parameters().iterator();
+				if (i0.hasNext())
+				{
+					i0.next();
+					for (ParameterVariableTerm p : composed.parameters())
+					{
+						if (!i0.hasNext())
+							break;
+						ParameterVariableTerm p0 = i0.next();
+						if (!globals.getParameterIdentifiers().containsKey(p))
+							globals.getParameterIdentifiers().put(p, globals.getParameterIdentifiers().get(p0));
+					}
+				}
+			}
+			return composed;
 		}
 
 	}

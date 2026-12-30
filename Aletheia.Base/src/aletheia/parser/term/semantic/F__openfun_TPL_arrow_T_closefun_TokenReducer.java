@@ -54,7 +54,7 @@ public class F__openfun_TPL_arrow_T_closefun_TokenReducer extends ProductionToke
 			if (typedParameterRef instanceof TypedParameterRefWithValue)
 				try
 				{
-					term = term.compose(((TypedParameterRefWithValue) typedParameterRef).getValue());
+					term = composeKeepingParameterIdentifiers(globals, term, ((TypedParameterRefWithValue) typedParameterRef).getValue());
 				}
 				catch (ComposeTypeException e)
 				{

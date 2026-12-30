@@ -19,10 +19,8 @@
  ******************************************************************************/
 package aletheia.parser.term.semantic;
 
-import java.util.Iterator;
 import java.util.List;
 
-import aletheia.model.term.ParameterVariableTerm;
 import aletheia.model.term.Term;
 import aletheia.model.term.Term.ComposeTypeException;
 import aletheia.parser.term.TermParser.Globals;
@@ -47,24 +45,7 @@ public class T__T_B_TokenReducer extends ProductionTokenPayloadReducer<Term>
 		Term tail = NonTerminalToken.getPayloadFromTokenList(reducees, 1);
 		try
 		{
-			Term composed = term.compose(tail);
-			if (globals.getParameterIdentifiers() != null)
-			{
-				Iterator<ParameterVariableTerm> i0 = term.parameters().iterator();
-				if (i0.hasNext())
-				{
-					i0.next();
-					for (ParameterVariableTerm p : composed.parameters())
-					{
-						if (!i0.hasNext())
-							break;
-						ParameterVariableTerm p0 = i0.next();
-						if (!globals.getParameterIdentifiers().containsKey(p))
-							globals.getParameterIdentifiers().put(p, globals.getParameterIdentifiers().get(p0));
-					}
-				}
-			}
-			return composed;
+			return composeKeepingParameterIdentifiers(globals, term, tail);
 		}
 		catch (ComposeTypeException e)
 		{
