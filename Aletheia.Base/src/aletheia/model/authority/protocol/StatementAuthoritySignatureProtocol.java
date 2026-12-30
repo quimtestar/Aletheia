@@ -83,7 +83,7 @@ public class StatementAuthoritySignatureProtocol extends PersistentExportablePro
 			throw new ProtocolException();
 		StatementAuthoritySignature statementAuthoritySignature = statementAuthority.signatureMap(getTransaction()).get(authorizer);
 		boolean same = statementAuthoritySignature != null && statementAuthoritySignature.getSignatureDate().equals(signatureDate)
-				&& statementAuthoritySignature.getSignatureVersion() != signatureVersion
+				&& statementAuthoritySignature.getSignatureVersion() == signatureVersion
 				&& statementAuthoritySignature.getSignatureData().equals(signatureData);
 		if (!same)
 		{
