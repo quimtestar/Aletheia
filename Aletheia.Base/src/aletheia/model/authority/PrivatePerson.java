@@ -25,6 +25,7 @@ import java.util.UUID;
 
 import aletheia.persistence.PersistenceListenerManager;
 import aletheia.persistence.PersistenceManager;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.entities.authority.PrivatePersonEntity;
 import aletheia.security.model.SignatureData;
@@ -44,7 +45,7 @@ public class PrivatePerson extends Person
 		super(persistenceManager, PrivatePersonEntity.class, uuid, nick);
 	}
 
-	public static PrivatePerson create(PersistenceManager persistenceManager, Transaction transaction, String nick)
+	public static PrivatePerson create(PersistenceManager persistenceManager, Transaction transaction, String nick) throws PersistenceSecretKeyException
 	{
 		PrivateSignatory signatory = PrivateSignatory.create(persistenceManager, transaction);
 		PrivatePerson person = new PrivatePerson(persistenceManager, signatory.getUuid(), nick);

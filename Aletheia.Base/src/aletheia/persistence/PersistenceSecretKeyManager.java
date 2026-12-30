@@ -356,6 +356,21 @@ public class PersistenceSecretKeyManager
 		}
 	}
 
+	/**
+	 * Checks that the private keys can be stored encrypted: if there is a
+	 * passphrase defined, it must have been entered.
+	 *
+	 * @param transaction
+	 *            The transaction.
+	 * @throws KeyNotSetPersistenceSecretKeyException
+	 *             There is a passphrase defined but it has not been entered.
+	 */
+	public void checkPassphraseEntered(Transaction transaction) throws KeyNotSetPersistenceSecretKeyException
+	{
+		if (getSecretKey() == null && persistenceManager.getPersistenceSecretKeySingleton(transaction) != null)
+			throw new KeyNotSetPersistenceSecretKeyException();
+	}
+
 	public synchronized void changePassphrase(char[] passphrase) throws PersistenceSecretKeyException
 	{
 		Transaction transaction = persistenceManager.beginTransaction();

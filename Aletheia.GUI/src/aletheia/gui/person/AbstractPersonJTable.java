@@ -60,6 +60,7 @@ import aletheia.log4j.LoggerManager;
 import aletheia.model.authority.IncompleteDataSignatureException;
 import aletheia.model.authority.Person;
 import aletheia.model.authority.PrivatePerson;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.berkeleydb.exceptions.BerkeleyDBPersistenceException;
 import aletheia.persistence.exceptions.PersistenceException;
@@ -599,6 +600,10 @@ public abstract class AbstractPersonJTable extends JTable
 		catch (BerkeleyDBPersistenceException e)
 		{
 			logger.error(e.getMessage(), e);
+			JOptionPane.showMessageDialog(this, MiscUtilities.wrapText(e.getMessage(), 80), "Error", JOptionPane.ERROR_MESSAGE);
+		}
+		catch (PersistenceSecretKeyException e)
+		{
 			JOptionPane.showMessageDialog(this, MiscUtilities.wrapText(e.getMessage(), 80), "Error", JOptionPane.ERROR_MESSAGE);
 		}
 		finally

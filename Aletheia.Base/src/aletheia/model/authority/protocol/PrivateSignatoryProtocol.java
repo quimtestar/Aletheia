@@ -30,6 +30,7 @@ import aletheia.model.authority.PrivateSignatory;
 import aletheia.model.authority.PrivateSignatory.KeysDontMatchException;
 import aletheia.model.authority.Signatory;
 import aletheia.persistence.PersistenceManager;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.Transaction;
 import aletheia.protocol.ProtocolException;
 import aletheia.protocol.ProtocolInfo;
@@ -64,6 +65,10 @@ public class PrivateSignatoryProtocol extends AbstractSignatoryProtocol<PrivateS
 			catch (KeysDontMatchException e)
 			{
 				throw new ProtocolException(e);
+			}
+			catch (PersistenceSecretKeyException e)
+			{
+				throw new ProtocolException(e.getMessage(), e);
 			}
 		}
 		else

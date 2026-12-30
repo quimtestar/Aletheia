@@ -34,6 +34,7 @@ import org.apache.logging.log4j.Logger;
 import aletheia.log4j.LoggerManager;
 import aletheia.model.authority.Person.PersonCreationException;
 import aletheia.persistence.PersistenceManager;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.entities.authority.PrivateSignatoryEntity;
 import aletheia.security.protocol.PublicKeyProtocol;
@@ -65,7 +66,7 @@ public abstract class PrivateSignatory extends Signatory
 		super(persistenceManager, entity);
 	}
 
-	public static PrivateSignatory create(PersistenceManager persistenceManager, Transaction transaction)
+	public static PrivateSignatory create(PersistenceManager persistenceManager, Transaction transaction) throws PersistenceSecretKeyException
 	{
 		KeyPair keyPair = generateKeyPair(creationKeyPairGenerationAlgorithm);
 		UUID uuid = publicKeyToUUID(keyPair.getPublic());
@@ -80,8 +81,9 @@ public abstract class PrivateSignatory extends Signatory
 	}
 
 	public static PrivateSignatory create(PersistenceManager persistenceManager, Transaction transaction, UUID uuid, String signatureAlgorithm,
-			PublicKey publicKey, PrivateKey privateKey) throws KeysDontMatchException
+			PublicKey publicKey, PrivateKey privateKey) throws KeysDontMatchException, PersistenceSecretKeyException
 	{
+		persistenceManager.getSecretKeyManager().checkPassphraseEntered(transaction);
 		SecretKey secretKey = persistenceManager.getSecretKeyManager().getSecretKey();
 		PrivateSignatory privateSignatory;
 		if (secretKey == null)

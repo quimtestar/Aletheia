@@ -37,6 +37,7 @@ import aletheia.model.identifier.protocol.NamespaceProtocol;
 import aletheia.model.statement.Context;
 import aletheia.model.statement.Statement;
 import aletheia.persistence.PersistenceManager;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.entities.authority.DelegateAuthorizerEntity;
 import aletheia.protocol.Exportable;
@@ -249,7 +250,7 @@ public class DelegateAuthorizer implements Exportable
 		setAuthorizer(null);
 	}
 
-	public PrivateSignatory createAuthorizer(Transaction transaction)
+	public PrivateSignatory createAuthorizer(Transaction transaction) throws PersistenceSecretKeyException
 	{
 		PrivateSignatory authorizer = PrivateSignatory.create(getPersistenceManager(), transaction);
 		setAuthorizer(authorizer);
