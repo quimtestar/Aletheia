@@ -69,6 +69,8 @@ public abstract class AbstractSignatoryProtocol<S extends Signatory> extends Per
 	{
 		UUID uuid = uuidProtocol.recv(in);
 		PublicKey publicKey = publicKeyProtocol.recv(in);
+		if (!uuid.equals(Signatory.publicKeyToUUID(publicKey)))
+			throw new ProtocolException("Signatory's UUID doesn't match its public key");
 		Signatory old = getPersistenceManager().getSignatory(getTransaction(), uuid);
 		if (old != null)
 		{

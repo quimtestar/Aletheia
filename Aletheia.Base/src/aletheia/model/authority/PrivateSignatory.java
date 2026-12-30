@@ -37,10 +37,8 @@ import aletheia.persistence.PersistenceManager;
 import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.entities.authority.PrivateSignatoryEntity;
-import aletheia.security.protocol.PublicKeyProtocol;
 import aletheia.security.signerverifier.BufferedSigner;
 import aletheia.security.signerverifier.Signer;
-import aletheia.security.utilities.SecurityUtilities;
 
 public abstract class PrivateSignatory extends Signatory
 {
@@ -48,11 +46,6 @@ public abstract class PrivateSignatory extends Signatory
 
 	private static final String creationKeyPairGenerationAlgorithm = "RSA";
 	private static final String creationSignatureAlgorithm = "SHA1withRSA";
-
-	private static UUID publicKeyToUUID(PublicKey publicKey)
-	{
-		return SecurityUtilities.instance.objectToUUID(publicKey, new PublicKeyProtocol(0));
-	}
 
 	protected PrivateSignatory(PersistenceManager persistenceManager, Class<? extends PrivateSignatoryEntity> entityClass, UUID uuid, PublicKey publicKey,
 			String signatureAlgorithm)

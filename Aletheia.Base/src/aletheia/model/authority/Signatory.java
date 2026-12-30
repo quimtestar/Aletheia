@@ -31,8 +31,10 @@ import aletheia.persistence.collections.authority.StatementAuthoritySignatureSet
 import aletheia.persistence.entities.authority.SignatoryEntity;
 import aletheia.protocol.Exportable;
 import aletheia.security.model.SignatureData;
+import aletheia.security.protocol.PublicKeyProtocol;
 import aletheia.security.signerverifier.BufferedVerifier;
 import aletheia.security.signerverifier.Verifier;
+import aletheia.security.utilities.SecurityUtilities;
 
 public class Signatory implements Exportable
 {
@@ -67,6 +69,14 @@ public class Signatory implements Exportable
 	public SignatoryEntity getEntity()
 	{
 		return entity;
+	}
+
+	/**
+	 * The UUID of a signatory is always computed from its public key.
+	 */
+	public static UUID publicKeyToUUID(PublicKey publicKey)
+	{
+		return SecurityUtilities.instance.objectToUUID(publicKey, new PublicKeyProtocol(0));
 	}
 
 	public static Signatory create(PersistenceManager persistenceManager, Transaction transaction, UUID uuid, PublicKey publicKey)
