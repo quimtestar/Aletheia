@@ -99,6 +99,8 @@ public abstract class RootContextsDialog extends EphemeralDialog
 		{
 			UUID signatureUuid = e.getKey();
 			StatementAuthoritySubMessage statementAuthoritySubMessage = e.getValue();
+			// It's null if the other node doesn't have that root context.
+			if (statementAuthoritySubMessage != null)
 			{
 				boolean stReq = false;
 				Statement st = getPersistenceManager().getStatement(getTransaction(), statementAuthoritySubMessage.getStatementUuid());
