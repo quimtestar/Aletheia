@@ -77,7 +77,7 @@ public class StatementSubscriptionLoopDialogClient extends StatementSubscription
 			Set<RootContextLocal> set = pendingStatementLocalChanges.dumpPendingUnsubscribedRootContextLocals();
 			if (set != null)
 			{
-				subscribedContextLocals.addAll(set);
+				unsubscribedContextLocals.addAll(set);
 				pendingUnsubscribedContextLocals = new AdaptedSet<>(set);
 			}
 			else
