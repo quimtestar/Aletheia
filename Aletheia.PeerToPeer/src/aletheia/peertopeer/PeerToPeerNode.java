@@ -44,6 +44,7 @@ import java.util.PriorityQueue;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.logging.log4j.Logger;
 
@@ -1725,7 +1726,7 @@ public abstract class PeerToPeerNode
 	private boolean disconnectingAll;
 	private InternalServerSocketManager internalServerSocketManager;
 	private SpliceManager spliceManager;
-	private int sequence;
+	private final AtomicInteger sequence;
 
 	public PeerToPeerNode(PersistenceManager persistenceManager)
 	{
@@ -1755,7 +1756,7 @@ public abstract class PeerToPeerNode
 		this.disconnectingAll = false;
 		this.internalServerSocketManager = null;
 		this.spliceManager = null;
-		this.sequence = 0;
+		this.sequence = new AtomicInteger();
 	}
 
 	public PersistenceManager getPersistenceManager()
@@ -2783,7 +2784,7 @@ public abstract class PeerToPeerNode
 
 	public int sequence()
 	{
-		return sequence++;
+		return sequence.getAndIncrement();
 	}
 
 	private synchronized ResponseRouteableSubMessage waitForResponse(int sequence, long timeout) throws InterruptedException
