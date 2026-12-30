@@ -142,6 +142,12 @@ public class BerkeleyDBAletheiaTool
 		}
 
 		protected abstract void execute() throws ExecuteException;
+
+		protected void checkStoreExists(BerkeleyDBAletheiaEnvironment environment, String storeName) throws ExecuteException
+		{
+			if (environment.storeDatabaseNames(storeName).isEmpty())
+				throw new ExecuteException("There is no store with name: " + storeName);
+		}
 	}
 
 	private class VersionCommand extends Command
@@ -205,7 +211,7 @@ public class BerkeleyDBAletheiaTool
 		}
 
 		@Override
-		protected void execute()
+		protected void execute() throws ExecuteException
 		{
 			BerkeleyDBPersistenceConfiguration configuration = new BerkeleyDBPersistenceConfiguration();
 			configuration.setDbFile(dbFile);
@@ -215,6 +221,7 @@ public class BerkeleyDBAletheiaTool
 			BerkeleyDBAletheiaEnvironment environment = new BerkeleyDBAletheiaEnvironment(configuration);
 			try
 			{
+				checkStoreExists(environment, storeName);
 				environment.removeStore(storeName);
 			}
 			finally
@@ -264,6 +271,7 @@ public class BerkeleyDBAletheiaTool
 			BerkeleyDBAletheiaEnvironment environment = new BerkeleyDBAletheiaEnvironment(configuration);
 			try
 			{
+				checkStoreExists(environment, storeNameSrc);
 				if (!environment.storeDatabaseNames(storeNameDst).isEmpty())
 					throw new ExecuteException("There exist databases that match the destination store name");
 				environment.renameStore(storeNameSrc, storeNameDst);
@@ -315,6 +323,8 @@ public class BerkeleyDBAletheiaTool
 			BerkeleyDBAletheiaEnvironment environment = new BerkeleyDBAletheiaEnvironment(configuration);
 			try
 			{
+				// Before opening the file, so that a previous backup isn't lost.
+				checkStoreExists(environment, storeName);
 				DataOutputStream out = new DataOutputStream(new GZIPOutputStream(new FileOutputStream(backupFile)));
 				try
 				{
