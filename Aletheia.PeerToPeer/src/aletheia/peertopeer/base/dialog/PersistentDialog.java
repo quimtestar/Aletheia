@@ -153,11 +153,6 @@ public abstract class PersistentDialog extends Dialog
 			super.run();
 			transaction.commit();
 		}
-		catch (DialogStreamException e)
-		{
-			transaction.commit();
-			throw e;
-		}
 		catch (Exception e)
 		{
 			logger.warn("Aborting transaction!!!!");
