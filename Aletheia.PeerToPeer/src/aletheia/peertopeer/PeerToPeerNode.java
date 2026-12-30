@@ -1682,8 +1682,10 @@ public abstract class PeerToPeerNode
 		private synchronized void removeFemaleConjugalPhase(FemaleConjugalPhase femaleConjugalPhase)
 		{
 			Set<UUID> uuids = maleNodeUuidsByFemaleConjugalPhase.remove(femaleConjugalPhase);
-			for (UUID uuid : uuids)
-				femaleConjugalPhasesByMaleNodeUuid.remove(uuid);
+			if (uuids != null)
+				for (UUID uuid : uuids)
+					// There might be already a newer connection from the same male node.
+					femaleConjugalPhasesByMaleNodeUuid.remove(uuid, femaleConjugalPhase);
 		}
 
 	}
