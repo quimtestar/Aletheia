@@ -167,9 +167,29 @@ public class LowLevelBackupRestoreEntityStore
 		int version = versionProtocol.recv(in);
 		if (version != 0)
 			throw new VersionException(version);
+		String oldStoreName = environment.renameStore(storeName);
+		boolean restored = false;
+		try
+		{
+			restoreContents(in, storeName);
+			restored = true;
+		}
+		finally
+		{
+			if (restored)
+				environment.removeStore(oldStoreName);
+			else
+			{
+				environment.removeStore(storeName);
+				environment.renameStore(oldStoreName, storeName);
+			}
+		}
+	}
+
+	private void restoreContents(DataInput in, String storeName) throws IOException, ProtocolException
+	{
 		BooleanProtocol booleanProtocol = new BooleanProtocol(0);
 		StringProtocol stringProtocol = new StringProtocol(0);
-		String oldStoreName = environment.renameStore(storeName);
 		{
 			String dbName = "storeVersion#" + storeName;
 			DatabaseConfig dbConfig = new DatabaseConfig();
@@ -244,24 +264,13 @@ public class LowLevelBackupRestoreEntityStore
 			}
 			entityStore.touchSecondaryIndices();
 		}
-		catch (Exception e)
+		catch (ClassNotFoundException e)
 		{
-			entityStore.close();
-			environment.removeStore(entityStore.getStoreName());
-			environment.renameStore(oldStoreName, entityStore.getStoreName());
-			try
-			{
-				throw e;
-			}
-			catch (ClassNotFoundException e_)
-			{
-				throw new RuntimeException(e_);
-			}
+			throw new RuntimeException(e);
 		}
 		finally
 		{
 			entityStore.close();
-			environment.removeStore(oldStoreName);
 		}
 	}
 
