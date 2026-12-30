@@ -1271,10 +1271,11 @@ public abstract class Statement implements Exportable
 	 *
 	 * @param listener
 	 *            The listener to register.
+	 * @return true if the listener wasn't already registered.
 	 */
-	public void addStateListener(StateListener listener)
+	public boolean addStateListener(StateListener listener)
 	{
-		persistenceManager.getListenerManager().getStatementStateListeners().add(getUuid(), listener);
+		return persistenceManager.getListenerManager().getStatementStateListeners().add(getUuid(), listener);
 	}
 
 	/**
@@ -1288,9 +1289,9 @@ public abstract class Statement implements Exportable
 		persistenceManager.getListenerManager().getStatementStateListeners().remove(getUuid(), listener);
 	}
 
-	public void addAuthorityStateListener(StatementAuthority.StateListener listener)
+	public boolean addAuthorityStateListener(StatementAuthority.StateListener listener)
 	{
-		persistenceManager.getListenerManager().getStatementAuthorityStateListeners().add(getUuid(), listener);
+		return persistenceManager.getListenerManager().getStatementAuthorityStateListeners().add(getUuid(), listener);
 	}
 
 	public void removeAuthorityStateListener(StatementAuthority.StateListener listener)

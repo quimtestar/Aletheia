@@ -54,9 +54,12 @@ public class PersistenceListenerManager
 			this.listeners = new CopyOnWriteArraySet<>();
 		}
 
-		public void add(L listener)
+		/**
+		 * @return true if the listener wasn't already registered.
+		 */
+		public boolean add(L listener)
 		{
-			listeners.add(listener);
+			return listeners.add(listener);
 		}
 
 		public void remove(L listener)
@@ -128,7 +131,10 @@ public class PersistenceListenerManager
 			this.map = new HashMap<>();
 		}
 
-		public synchronized void add(UUID uuid, L listener)
+		/**
+		 * @return true if the listener wasn't already registered.
+		 */
+		public synchronized boolean add(UUID uuid, L listener)
 		{
 			MyListeners listeners = map.get(uuid);
 			if (listeners == null)
@@ -136,7 +142,7 @@ public class PersistenceListenerManager
 				listeners = new MyListeners(uuid);
 				map.put(uuid, listeners);
 			}
-			listeners.add(listener);
+			return listeners.add(listener);
 		}
 
 		public synchronized void remove(UUID uuid, L listener)

@@ -475,8 +475,8 @@ public class LoopStatementPhase extends StatementSubPhase
 
 		private synchronized void statementStateListenTo(Transaction transaction, final Statement statement)
 		{
-			statement.addStateListener(statementStateListener);
-			statement.addAuthorityStateListener(statementStateListener);
+			final boolean addedStateListener = statement.addStateListener(statementStateListener);
+			final boolean addedAuthorityStateListener = statement.addAuthorityStateListener(statementStateListener);
 
 			transaction.runWhenClose(new Transaction.Hook()
 			{
@@ -486,8 +486,11 @@ public class LoopStatementPhase extends StatementSubPhase
 				{
 					if (!closedTransaction.isCommited())
 					{
-						statement.addStateListener(statementStateListener);
-						statement.addAuthorityStateListener(statementStateListener);
+						// Only the listeners that weren't already there before this transaction.
+						if (addedStateListener)
+							statement.removeStateListener(statementStateListener);
+						if (addedAuthorityStateListener)
+							statement.removeAuthorityStateListener(statementStateListener);
 					}
 				}
 			});
