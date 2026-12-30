@@ -28,8 +28,10 @@ import com.sleepycat.persist.model.PrimaryKey;
 import com.sleepycat.persist.model.Relationship;
 import com.sleepycat.persist.model.SecondaryKey;
 
+import aletheia.model.identifier.Identifier;
 import aletheia.model.identifier.Namespace;
 import aletheia.model.identifier.NodeNamespace.InvalidNameException;
+import aletheia.model.identifier.RootNamespace;
 import aletheia.persistence.berkeleydb.entities.UUIDKey;
 import aletheia.persistence.entities.authority.DelegateTreeNodeEntity;
 import aletheia.security.model.MessageDigestData;
@@ -75,7 +77,7 @@ public abstract class BerkeleyDBDelegateTreeNodeEntity implements DelegateTreeNo
 		{
 			try
 			{
-				return Namespace.parse(prefixString);
+				return prefixString.isEmpty() ? RootNamespace.instance : Identifier.parse(prefixString);
 			}
 			catch (InvalidNameException e)
 			{
