@@ -406,7 +406,7 @@ public class UnpackedSignatureRequest extends SignatureRequest
 								if (st.isProved())
 								{
 									StatementAuthority stAuth = st.getAuthority(transaction);
-									if (!stAuth.isSignedProof())
+									if (stAuth == null || !stAuth.isSignedProof())
 									{
 										stack.addAll(st.dependencies(transaction));
 										if (st instanceof Context)
@@ -414,7 +414,7 @@ public class UnpackedSignatureRequest extends SignatureRequest
 											Context ctx = (Context) st;
 											stack.addAll(ctx.solvers(transaction));
 										}
-										if (!stAuth.isValidSignature())
+										if (stAuth == null || !stAuth.isValidSignature())
 										{
 											boolean descends = false;
 											for (Statement st_ : statements)
@@ -462,23 +462,15 @@ public class UnpackedSignatureRequest extends SignatureRequest
 		};
 	}
 
-	public Collection<Statement> completeMissingForSignedProofRequest(Transaction transaction)
+	public Collection<Statement> completeMissingForSignedProofRequest(Transaction transaction) throws UnpackedSignatureRequestException
 	{
-		try
+		List<Statement> added = new ArrayList<>();
+		for (Statement statement : missingForSignedProofRequest(transaction))
 		{
-			List<Statement> added = new ArrayList<>();
-			for (Statement statement : missingForSignedProofRequest(transaction))
-			{
-				added.add(statement);
-				addStatement(transaction, statement);
-			}
-			return added;
+			added.add(statement);
+			addStatement(transaction, statement);
 		}
-		catch (UnpackedSignatureRequestException e)
-		{
-			throw new Error(e);
-		}
-
+		return added;
 	}
 
 	@Override
