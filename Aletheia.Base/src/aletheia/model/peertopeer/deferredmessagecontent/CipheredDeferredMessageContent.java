@@ -181,6 +181,7 @@ public abstract class CipheredDeferredMessageContent<T> extends DeferredMessageC
 		@Override
 		public void skip(DataInput in) throws IOException, ProtocolException
 		{
+			integerProtocol.skip(in);
 			byteArrayProtocol.skip(in);
 		}
 
