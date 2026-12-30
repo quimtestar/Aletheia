@@ -1898,14 +1898,24 @@ public abstract class PeerToPeerNode
 			try
 			{
 				SocketChannel socketChannel = SocketChannel.open();
-				socketChannel.configureBlocking(false);
-				SelectionKey selectionKey = socketChannel.register(selector, SelectionKey.OP_CONNECT);
-				socketChannel.connect(socketAddress);
-				selector.select((long) (connectTimeout * 1000));
-				if (!selector.selectedKeys().contains(selectionKey))
-					throw new ConnectTimeoutException();
-				socketChannel.finishConnect();
-				return new ConnectSocketChannel(socketChannel, socketAddress.getAddress());
+				boolean connected = false;
+				try
+				{
+					socketChannel.configureBlocking(false);
+					SelectionKey selectionKey = socketChannel.register(selector, SelectionKey.OP_CONNECT);
+					socketChannel.connect(socketAddress);
+					selector.select((long) (connectTimeout * 1000));
+					if (!selector.selectedKeys().contains(selectionKey))
+						throw new ConnectTimeoutException();
+					socketChannel.finishConnect();
+					connected = true;
+					return new ConnectSocketChannel(socketChannel, socketAddress.getAddress());
+				}
+				finally
+				{
+					if (!connected)
+						socketChannel.close();
+				}
 			}
 			finally
 			{
