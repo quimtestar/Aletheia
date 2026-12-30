@@ -111,23 +111,57 @@ public abstract class Transaction implements AutoCloseable
 	}
 
 	/**
-	 * Commits this transaction and unregisters it as pending.
+	 * Runs all the hooks, even if some of them throw an exception.
+	 *
+	 * @param hooks
+	 *            The hooks to run. Might be null.
+	 * @param exception
+	 *            The exception thrown by a previous hook. Might be null.
+	 * @return The first exception thrown by a hook, or null if there wasn't
+	 *         any.
+	 */
+	private RuntimeException runHooks(Collection<Hook> hooks, RuntimeException exception)
+	{
+		if (hooks != null)
+		{
+			for (Hook hook : hooks)
+			{
+				try
+				{
+					hook.run(this);
+				}
+				catch (RuntimeException e)
+				{
+					if (exception == null)
+						exception = e;
+					else if (exception != e)
+						exception.addSuppressed(e);
+				}
+			}
+		}
+		return exception;
+	}
+
+	/**
+	 * Commits this transaction and unregisters it as pending. If any of the
+	 * hooks throws an exception, it's thrown again once all of them have been
+	 * run.
 	 */
 	public synchronized void commit()
 	{
 		open = false;
 		commited = true;
-		if (commitHooks != null)
+		try
 		{
-			for (Hook hook : commitHooks)
-				hook.run(this);
+			RuntimeException exception = runHooks(commitHooks, null);
+			exception = runHooks(closeHooks, exception);
+			if (exception != null)
+				throw exception;
 		}
-		if (closeHooks != null)
+		finally
 		{
-			for (Hook hook : closeHooks)
-				hook.run(this);
+			notifyAll();
 		}
-		notifyAll();
 	}
 
 	/**
@@ -140,12 +174,16 @@ public abstract class Transaction implements AutoCloseable
 		{
 			open = false;
 			commited = false;
-			if (closeHooks != null)
+			try
 			{
-				for (Hook hook : closeHooks)
-					hook.run(this);
+				RuntimeException exception = runHooks(closeHooks, null);
+				if (exception != null)
+					throw exception;
 			}
-			notifyAll();
+			finally
+			{
+				notifyAll();
+			}
 		}
 	}
 
