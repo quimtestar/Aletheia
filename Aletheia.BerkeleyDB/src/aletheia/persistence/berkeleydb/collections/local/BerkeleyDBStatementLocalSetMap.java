@@ -74,7 +74,7 @@ public class BerkeleyDBStatementLocalSetMap extends AbstractCloseableMap<Context
 		if (!(key instanceof ContextLocal))
 			return false;
 		ContextLocal contextLocal = (ContextLocal) key;
-		return transaction.contains(index, new UUIDKey(contextLocal.getContextUuid()));
+		return transaction.contains(index, new UUIDKey(contextLocal.getStatementUuid()));
 	}
 
 	@Override
@@ -184,7 +184,7 @@ public class BerkeleyDBStatementLocalSetMap extends AbstractCloseableMap<Context
 			int n = 0;
 			while (true)
 			{
-				if (transaction.next(cursor) == null)
+				if (transaction.nextNoDup(cursor) == null)
 					break;
 				n++;
 			}

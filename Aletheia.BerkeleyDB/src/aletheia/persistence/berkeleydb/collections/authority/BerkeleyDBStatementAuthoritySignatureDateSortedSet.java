@@ -132,7 +132,7 @@ public class BerkeleyDBStatementAuthoritySignatureDateSortedSet extends Abstract
 		StatementAuthoritySignature toElement_;
 		if (toElement == null)
 			toElement_ = to;
-		else if ((to == null) || comparator.compare(toElement, to) >= 0)
+		else if ((to == null) || comparator.compare(toElement, to) <= 0)
 			toElement_ = toElement;
 		else
 			toElement_ = to;

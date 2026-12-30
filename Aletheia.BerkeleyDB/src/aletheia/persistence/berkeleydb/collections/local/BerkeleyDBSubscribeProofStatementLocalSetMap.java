@@ -75,7 +75,7 @@ public class BerkeleyDBSubscribeProofStatementLocalSetMap extends AbstractClosea
 		if (!(key instanceof ContextLocal))
 			return false;
 		ContextLocal contextLocal = (ContextLocal) key;
-		return transaction.contains(index, new UUIDKey(contextLocal.getContextUuid()));
+		return transaction.contains(index, new UUIDKey(contextLocal.getStatementUuid()));
 	}
 
 	@Override
@@ -185,7 +185,7 @@ public class BerkeleyDBSubscribeProofStatementLocalSetMap extends AbstractClosea
 			int n = 0;
 			while (true)
 			{
-				if (transaction.next(cursor) == null)
+				if (transaction.nextNoDup(cursor) == null)
 					break;
 				n++;
 			}

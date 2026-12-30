@@ -91,8 +91,7 @@ public class BerkeleyDBSubscribeProofStatementLocalSet extends AbstractCloseable
 	{
 		if (!(o instanceof StatementLocal))
 			return false;
-		StatementLocal statementLocal = ((StatementLocal) o).refresh(transaction);
-		return statementLocal.getContextUuid().equals(contextLocal.getStatementUuid()) && statementLocal.isSubscribeProof();
+		return transaction.contains(index, new UUIDKey(((StatementLocal) o).getStatementUuid()));
 	}
 
 	@Override
