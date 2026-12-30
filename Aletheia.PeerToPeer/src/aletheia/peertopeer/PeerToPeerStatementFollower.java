@@ -293,9 +293,11 @@ public class PeerToPeerStatementFollower extends PeerToPeerFollower
 	}
 
 	private void fillListenableStatementCollections(Transaction transaction, ContextLocal contextLocal, Collection<ContextLocal> contextLocals,
-			Collection<Statement> statements, Collection<StatementAuthority> statementAuthorities, Aborter aborter) throws AbortException
+			Collection<StatementLocal> subscribeProofStatementLocals, Collection<Statement> statements, Collection<StatementAuthority> statementAuthorities,
+			Aborter aborter) throws AbortException
 	{
 		contextLocals.add(contextLocal);
+		subscribeProofStatementLocals.addAll(contextLocal.subscribeProofStatementLocalSet(transaction));
 		Context context = contextLocal.getStatement(transaction);
 		if (context != null)
 		{
@@ -321,11 +323,12 @@ public class PeerToPeerStatementFollower extends PeerToPeerFollower
 	}
 
 	private void fillListenableStatementCollections(Transaction transaction, ContextLocal contextLocal, Collection<ContextLocal> contextLocals,
-			Collection<Statement> statements, Collection<StatementAuthority> statementAuthorities)
+			Collection<StatementLocal> subscribeProofStatementLocals, Collection<Statement> statements, Collection<StatementAuthority> statementAuthorities)
 	{
 		try
 		{
-			fillListenableStatementCollections(transaction, contextLocal, contextLocals, statements, statementAuthorities, Aborter.nullAborter);
+			fillListenableStatementCollections(transaction, contextLocal, contextLocals, subscribeProofStatementLocals, statements, statementAuthorities,
+					Aborter.nullAborter);
 		}
 		catch (AbortException e)
 		{
@@ -348,9 +351,10 @@ public class PeerToPeerStatementFollower extends PeerToPeerFollower
 	private void listenToContextLocal(Transaction transaction, ContextLocal contextLocal, Aborter aborter) throws AbortException
 	{
 		final Collection<ContextLocal> contextLocals = new ArrayList<>();
+		final Collection<StatementLocal> subscribeProofStatementLocals = new ArrayList<>();
 		final Collection<Statement> statements = new ArrayList<>();
 		final Collection<StatementAuthority> statementAuthorities = new ArrayList<>();
-		fillListenableStatementCollections(transaction, contextLocal, contextLocals, statements, statementAuthorities, aborter);
+		fillListenableStatementCollections(transaction, contextLocal, contextLocals, subscribeProofStatementLocals, statements, statementAuthorities, aborter);
 		transaction.runWhenCommit(new Transaction.Hook()
 		{
 
@@ -362,6 +366,8 @@ public class PeerToPeerStatementFollower extends PeerToPeerFollower
 					contextLocal.addStateListener(statementStateListener);
 					getListener().contextLocalSubscribed(contextLocal);
 				}
+				for (StatementLocal statementLocal : subscribeProofStatementLocals)
+					getListener().statementLocalSubscribedProof(statementLocal);
 				for (Statement statement : statements)
 					statement.addStateListener(statementStateListener);
 				for (StatementAuthority statementAuthority : statementAuthorities)
@@ -377,9 +383,10 @@ public class PeerToPeerStatementFollower extends PeerToPeerFollower
 	private void unlistenToContextLocal(Transaction transaction, ContextLocal contextLocal)
 	{
 		final Collection<ContextLocal> contextLocals = new ArrayList<>();
+		final Collection<StatementLocal> subscribeProofStatementLocals = new ArrayList<>();
 		final Collection<Statement> statements = new ArrayList<>();
 		final Collection<StatementAuthority> statementAuthorities = new ArrayList<>();
-		fillListenableStatementCollections(transaction, contextLocal, contextLocals, statements, statementAuthorities);
+		fillListenableStatementCollections(transaction, contextLocal, contextLocals, subscribeProofStatementLocals, statements, statementAuthorities);
 		transaction.runWhenCommit(new Transaction.Hook()
 		{
 
@@ -391,6 +398,8 @@ public class PeerToPeerStatementFollower extends PeerToPeerFollower
 					contextLocal.removeStateListener(statementStateListener);
 					getListener().contextLocalUnsubscribed(contextLocal);
 				}
+				for (StatementLocal statementLocal : subscribeProofStatementLocals)
+					getListener().statementLocalUnsubscribedProof(statementLocal);
 				for (Statement statement : statements)
 					statement.removeStateListener(statementStateListener);
 				for (StatementAuthority statementAuthority : statementAuthorities)
