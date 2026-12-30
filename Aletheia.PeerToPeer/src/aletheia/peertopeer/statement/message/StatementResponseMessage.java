@@ -130,7 +130,10 @@ public class StatementResponseMessage extends AbstractUUIDPersistentInfoMessage<
 		@Override
 		protected Statement recvValue(UUID uuid, DataInput in) throws IOException, ProtocolException
 		{
-			return statementProtocolWithAuthority.recv(in);
+			Statement statement = statementProtocolWithAuthority.recv(in);
+			if (!statement.getUuid().equals(uuid))
+				throw new ProtocolException();
+			return statement;
 		}
 
 		@Override
