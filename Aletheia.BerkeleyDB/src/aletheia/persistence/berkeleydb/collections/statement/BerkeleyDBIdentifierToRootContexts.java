@@ -76,7 +76,7 @@ public class BerkeleyDBIdentifierToRootContexts extends AbstractCloseableMap<Ide
 			if (to == null)
 				this.identifierKeyMax = IdentifierKey.maxValue();
 			else
-				this.identifierKeyMax = IdentifierKey.maxValue(to);
+				this.identifierKeyMax = IdentifierKey.minValue(to);
 		}
 		catch (DatabaseException e)
 		{
