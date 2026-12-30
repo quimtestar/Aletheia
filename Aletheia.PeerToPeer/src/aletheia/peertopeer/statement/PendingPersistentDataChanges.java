@@ -236,7 +236,7 @@ public class PendingPersistentDataChanges
 		if (statementAuthority.isSignedProof())
 			pendingStatementAuthoritySignedProofs.add(statementAuthority);
 		else
-			pendingStatementAuthoritySignedDependencies.remove(statementAuthority);
+			pendingStatementAuthoritySignedProofs.remove(statementAuthority);
 	}
 
 	public synchronized void statementAuthoritySignedProofsChanged(Collection<StatementAuthority> statementAuthorities)
