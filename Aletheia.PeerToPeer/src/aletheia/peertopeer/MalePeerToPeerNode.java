@@ -126,7 +126,11 @@ public class MalePeerToPeerNode extends PeerToPeerNode
 			conjugalMalePeerToPeerConnection = MalePeerToPeerNode.this.conjugalConnect(surrogateAddress);
 			maleConjugalPhase = conjugalMalePeerToPeerConnection.waitForMaleConjugalPhase();
 			if (maleConjugalPhase == null)
+			{
+				// The caller will retry, so conjugalConnectionEnded mustn't start another maintainer for this connection.
+				conjugalMalePeerToPeerConnection = null;
 				throw new ConjugalConnectException();
+			}
 			AsynchronousInvoker.instance.invoke(new AsynchronousInvoker.Invokable()
 			{
 				@Override
