@@ -19,6 +19,7 @@
  ******************************************************************************/
 package aletheia.persistence;
 
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -34,6 +35,7 @@ import aletheia.model.authority.Person.PersonCreationException;
 import aletheia.model.authority.PrivatePerson;
 import aletheia.model.authority.PrivateSignatory;
 import aletheia.model.authority.protocol.PrivateSignatoryProtocol;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.protocol.ProtocolException;
 import aletheia.protocol.ProtocolInfo;
 import aletheia.protocol.VersionProtocol;
@@ -105,8 +107,14 @@ class PrivateSignatoryBackupRestore
 		return transaction;
 	}
 
-	public void backup(char[] passphrase, OutputStream out) throws IOException
+	public void backup(char[] passphrase, OutputStream out) throws IOException, PersistenceSecretKeyException
 	{
+		// TODO: This check is a workaround for a design problem to be solved later: when the passphrase has not been entered,
+		// PersistenceManager.privateSignatories(Transaction) returns plain Signatory objects instead of PrivateSignatory ones
+		// (see PersistenceManager.entityToSignatory(SignatoryEntity)).
+		PersistenceSecretKeyManager secretKeyManager = persistenceManager.getSecretKeyManager();
+		if (persistenceManager.getPersistenceSecretKeySingleton(transaction) != null && secretKeyManager.getSecretKey() == null)
+			throw secretKeyManager.new KeyNotSetPersistenceSecretKeyException();
 		VersionProtocol versionProtocol = new VersionProtocol();
 		versionProtocol.send(new DataOutputStream(out), backupVersion);
 		try
@@ -123,12 +131,15 @@ class PrivateSignatoryBackupRestore
 		}
 	}
 
-	public void backup(char[] passphrase, File file) throws IOException
+	public void backup(char[] passphrase, File file) throws IOException, PersistenceSecretKeyException
 	{
+		// The file is not opened until the backup is complete, so that an already existing one is not lost if it fails.
+		ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+		backup(passphrase, buffer);
 		FileOutputStream out = new FileOutputStream(file);
 		try
 		{
-			backup(passphrase, out);
+			buffer.writeTo(out);
 		}
 		finally
 		{

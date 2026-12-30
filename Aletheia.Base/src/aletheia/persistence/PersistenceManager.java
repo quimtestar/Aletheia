@@ -65,6 +65,7 @@ import aletheia.model.statement.Specialization;
 import aletheia.model.statement.Statement;
 import aletheia.model.statement.UnfoldingContext;
 import aletheia.model.term.SimpleTerm;
+import aletheia.persistence.PersistenceSecretKeyManager.PersistenceSecretKeyException;
 import aletheia.persistence.collections.authority.DelegateAuthorizerByAuthorizerMap;
 import aletheia.persistence.collections.authority.DelegateAuthorizerSetByDelegate;
 import aletheia.persistence.collections.authority.DelegateTreeRootNodeSetBySuccessor;
@@ -671,7 +672,7 @@ public abstract class PersistenceManager implements AutoCloseable
 	 */
 	public abstract Transaction beginDirtyTransaction(long timeOut);
 
-	public void backupPrivate(Transaction transaction, File file, char[] passphrase) throws IOException
+	public void backupPrivate(Transaction transaction, File file, char[] passphrase) throws IOException, PersistenceSecretKeyException
 	{
 		PrivateSignatoryBackupRestore privateSignatoryBackupRestore = new PrivateSignatoryBackupRestore(this, transaction);
 		privateSignatoryBackupRestore.backup(passphrase, file);
