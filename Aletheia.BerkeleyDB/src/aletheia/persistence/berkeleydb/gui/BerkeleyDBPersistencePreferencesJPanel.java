@@ -164,7 +164,11 @@ public class BerkeleyDBPersistencePreferencesJPanel extends PersistencePreferenc
 				int r = JOptionPane.showConfirmDialog(this, "Folder " + dbFile.getAbsolutePath() + " doesn't exist. Create?", "", JOptionPane.YES_NO_OPTION);
 				if (r != JOptionPane.YES_OPTION)
 					return;
-				dbFile.mkdirs();
+				if (!dbFile.mkdirs())
+				{
+					JOptionPane.showMessageDialog(this, "Couldn't create folder " + dbFile.getAbsolutePath(), "Error", JOptionPane.ERROR_MESSAGE);
+					return;
+				}
 			}
 		}
 		preferences.setDbFile(dbFile);
