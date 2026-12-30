@@ -2279,23 +2279,29 @@ public abstract class PeerToPeerNode
 		return subRootPhases(NetworkPhase.class);
 	}
 
-	private void receiveSignatureRequestDeferredMessageContent(UUID recipientUuid, Date date, SignatureRequestDeferredMessageContent content)
+	private boolean receiveSignatureRequestDeferredMessageContent(UUID recipientUuid, Date date, SignatureRequestDeferredMessageContent content)
 	{
 		Transaction transaction = persistenceManager.beginTransaction();
 		try
 		{
 			PrivatePerson privatePerson = persistenceManager.getPrivatePerson(transaction, recipientUuid);
 			if (privatePerson == null)
-				return;
+				return true;
 			try
 			{
 				content.signatureRequest(persistenceManager, transaction, privatePerson.getPrivateSignatory(transaction).getPrivateKey());
 				transaction.commit();
 			}
-			catch (PrivateSignatoryException | DecipherException e)
+			catch (PrivateSignatoryException e)
 			{
-				logger.error("Couldn't decrypt signature request", e);
+				logger.warn("Private key not available, deferred message not received", e);
+				return false;
 			}
+			catch (DecipherException e)
+			{
+				logger.error("Couldn't decrypt deferred message", e);
+			}
+			return true;
 		}
 		finally
 		{
@@ -2303,23 +2309,29 @@ public abstract class PeerToPeerNode
 		}
 	}
 
-	private void receivePersonsDeferredMessageContent(UUID recipientUuid, Date date, PersonsDeferredMessageContent content)
+	private boolean receivePersonsDeferredMessageContent(UUID recipientUuid, Date date, PersonsDeferredMessageContent content)
 	{
 		Transaction transaction = persistenceManager.beginTransaction();
 		try
 		{
 			PrivatePerson privatePerson = persistenceManager.getPrivatePerson(transaction, recipientUuid);
 			if (privatePerson == null)
-				return;
+				return true;
 			try
 			{
 				content.persons(persistenceManager, transaction, privatePerson.getPrivateSignatory(transaction).getPrivateKey());
 				transaction.commit();
 			}
-			catch (PrivateSignatoryException | DecipherException e)
+			catch (PrivateSignatoryException e)
 			{
-				logger.error("Couldn't decrypt signature request", e);
+				logger.warn("Private key not available, deferred message not received", e);
+				return false;
 			}
+			catch (DecipherException e)
+			{
+				logger.error("Couldn't decrypt deferred message", e);
+			}
+			return true;
 		}
 		finally
 		{
@@ -2327,12 +2339,18 @@ public abstract class PeerToPeerNode
 		}
 	}
 
-	public void receiveDeferredMessageContent(UUID recipientUuid, Date date, DeferredMessageContent content)
+	/**
+	 * @return false if the message can't be received now because the private key
+	 *         of the recipient is locked, so that the sender must keep it.
+	 */
+	public boolean receiveDeferredMessageContent(UUID recipientUuid, Date date, DeferredMessageContent content)
 	{
 		if (content instanceof SignatureRequestDeferredMessageContent)
-			receiveSignatureRequestDeferredMessageContent(recipientUuid, date, (SignatureRequestDeferredMessageContent) content);
+			return receiveSignatureRequestDeferredMessageContent(recipientUuid, date, (SignatureRequestDeferredMessageContent) content);
 		else if (content instanceof PersonsDeferredMessageContent)
-			receivePersonsDeferredMessageContent(recipientUuid, date, (PersonsDeferredMessageContent) content);
+			return receivePersonsDeferredMessageContent(recipientUuid, date, (PersonsDeferredMessageContent) content);
+		else
+			return true;
 	}
 
 	public RootContext obtainRootContext(UUID signatureUuid, ListenableAborter aborter)
@@ -2966,7 +2984,8 @@ public abstract class PeerToPeerNode
 		if (isLocalResource(privatePersonResourceMetadata))
 		{
 			for (DeferredMessage deferredMessage : deferredMessages)
-				receiveDeferredMessageContent(deferredMessage.getRecipientUuid(), deferredMessage.getDate(), deferredMessage.getContent());
+				if (!receiveDeferredMessageContent(deferredMessage.getRecipientUuid(), deferredMessage.getDate(), deferredMessage.getContent()))
+					return false;
 			return true;
 		}
 		else

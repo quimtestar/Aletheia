@@ -41,7 +41,8 @@ public class TransmitDeferredMessagesDialogServer extends TransmitDeferredMessag
 	{
 		TransmitDeferredMessagesMessage transmitDeferredMessagesMessage = recvMessage(TransmitDeferredMessagesMessage.class);
 		for (Entry e : transmitDeferredMessagesMessage.getEntries())
-			getPeerToPeerNode().receiveDeferredMessageContent(e.getRecipientUuid(), e.getDate(), e.getContent());
+			if (!getPeerToPeerNode().receiveDeferredMessageContent(e.getRecipientUuid(), e.getDate(), e.getContent()))
+				throw new ProtocolException("Deferred messages can't be received now");
 		sendMessage(new TransmitDeferredMessagesConfirmMessage());
 	}
 
