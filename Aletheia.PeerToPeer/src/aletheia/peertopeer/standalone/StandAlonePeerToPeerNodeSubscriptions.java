@@ -45,6 +45,7 @@ import aletheia.utilities.AsynchronousInvoker;
 import aletheia.utilities.MiscUtilities.ParseHexStringException;
 import aletheia.utilities.StreamAsStringIterable;
 import aletheia.utilities.collections.ArrayAsList;
+import aletheia.utilities.collections.BufferedList;
 import aletheia.utilities.collections.CloseableIterator;
 
 public class StandAlonePeerToPeerNodeSubscriptions
@@ -326,7 +327,8 @@ public class StandAlonePeerToPeerNodeSubscriptions
 						Transaction transaction = persistenceManager.beginTransaction();
 						try
 						{
-							for (Statement statement : se.context.localStatements(transaction).values())
+							// Buffered, so that no local data is locked while reading the statements (might deadlock otherwise).
+							for (Statement statement : new BufferedList<>(se.context.localStatements(transaction).values()))
 							{
 								statement.addStateListener(Listener.this);
 								boolean subscribeProof = true;
