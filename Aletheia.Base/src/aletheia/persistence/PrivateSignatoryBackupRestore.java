@@ -20,6 +20,7 @@
 package aletheia.persistence;
 
 import java.io.ByteArrayOutputStream;
+import java.io.DataInput;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.File;
@@ -31,6 +32,7 @@ import java.io.OutputStream;
 import java.util.Collection;
 
 import aletheia.model.authority.Person;
+import aletheia.model.authority.Person.NickCollisionException;
 import aletheia.model.authority.Person.PersonCreationException;
 import aletheia.model.authority.PrivatePerson;
 import aletheia.model.authority.PrivateSignatory;
@@ -53,40 +55,55 @@ class PrivateSignatoryBackupRestore
 	private final Transaction transaction;
 
 	@ProtocolInfo(availableVersions = 0)
+	private class RestorePrivateSignatoryProtocol extends PrivateSignatoryProtocol
+	{
+		public RestorePrivateSignatoryProtocol(int requiredVersion, PersistenceManager persistenceManager, Transaction transaction)
+		{
+			super(0, persistenceManager, transaction);
+			checkVersionAvailability(RestorePrivateSignatoryProtocol.class, requiredVersion);
+		}
+
+		/**
+		 * Receives a private signatory and converts its person, if there is
+		 * one, to a private person.
+		 */
+		@Override
+		public PrivateSignatory recv(DataInput in) throws IOException, ProtocolException
+		{
+			PrivateSignatory s = super.recv(in);
+			Person person = getPersistenceManager().getPerson(getTransaction(), s.getUuid());
+			if (person != null && !(person instanceof PrivatePerson))
+			{
+				try
+				{
+					PrivatePerson.fromPerson(getPersistenceManager(), getTransaction(), person);
+				}
+				catch (NickCollisionException e)
+				{
+					throw new ProtocolException("There is already another private person with the nick '" + person.getNick() + "'", e);
+				}
+				catch (PersonCreationException e)
+				{
+					throw new ProtocolException(e);
+				}
+			}
+			return s;
+		}
+	}
+
+	@ProtocolInfo(availableVersions = 0)
 	private class PrivateSignatoryCollectionProtocol extends AbstractCollectionProtocol<PrivateSignatory, Collection<PrivateSignatory>>
 	{
 		public PrivateSignatoryCollectionProtocol(int requiredVersion, PersistenceManager persistenceManager, Transaction transaction)
 		{
-			super(0, new PrivateSignatoryProtocol(0, persistenceManager, transaction));
+			super(0, new RestorePrivateSignatoryProtocol(0, persistenceManager, transaction));
 			checkVersionAvailability(PrivateSignatoryCollectionProtocol.class, requiredVersion);
 		}
 
 		@Override
 		protected Collection<PrivateSignatory> makeCollection(int n)
 		{
-			return new EmptyIgnoringCollection<>()
-			{
-
-				@Override
-				public boolean add(PrivateSignatory s)
-				{
-					Person person = getPersistenceManager().getPerson(getTransaction(), s.getUuid());
-					if (person != null && !(person instanceof PrivatePerson))
-					{
-						try
-						{
-							PrivatePerson.fromPerson(getPersistenceManager(), getTransaction(), person);
-
-						}
-						catch (PersonCreationException e)
-						{
-							throw new Error(e);
-						}
-					}
-					return super.add(s);
-				}
-
-			};
+			return new EmptyIgnoringCollection<>();
 		}
 
 	}
@@ -95,16 +112,6 @@ class PrivateSignatoryBackupRestore
 	{
 		this.persistenceManager = persistenceManager;
 		this.transaction = transaction;
-	}
-
-	private PersistenceManager getPersistenceManager()
-	{
-		return persistenceManager;
-	}
-
-	private Transaction getTransaction()
-	{
-		return transaction;
 	}
 
 	public void backup(char[] passphrase, OutputStream out) throws IOException, PersistenceSecretKeyException
