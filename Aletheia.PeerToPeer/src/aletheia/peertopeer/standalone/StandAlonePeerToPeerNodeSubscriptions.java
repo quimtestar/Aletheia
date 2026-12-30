@@ -508,8 +508,8 @@ public class StandAlonePeerToPeerNodeSubscriptions
 		this.peerToPeerNode = peerToPeerNode;
 		this.peerToPeerNode.waitForInitializedResources();
 		this.listener = new Listener();
-		persistenceManager.getListenerManager().getRootContextTopStateListeners().add(listener);
 		this.configurationTree = loadConfiguration();
+		persistenceManager.getListenerManager().getRootContextTopStateListeners().add(listener);
 		for (RootConfigurationTreeNode rootConfigurationTreeNode : configurationTree.rootConfigurationTreeNodes.values())
 			peerToPeerNode.rootContextSignatureSubscribe(rootConfigurationTreeNode.signatureUuid, true);
 		Transaction transaction = persistenceManager.beginTransaction();
