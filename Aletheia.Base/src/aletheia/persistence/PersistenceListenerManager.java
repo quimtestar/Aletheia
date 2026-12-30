@@ -23,9 +23,9 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 import aletheia.model.authority.Person;
 import aletheia.model.authority.SignatureRequest;
@@ -40,37 +40,42 @@ import aletheia.model.statement.Statement;
 public class PersistenceListenerManager
 {
 
+	/**
+	 * The collection is thread-safe by itself, so none of the methods locks this
+	 * object: it's usually locked while the listeners are being notified, and
+	 * waiting for it here might end in a deadlock.
+	 */
 	public class Listeners<L extends PersistenceListener> implements Iterable<L>
 	{
 		private final Collection<L> listeners;
 
 		private Listeners()
 		{
-			this.listeners = new LinkedHashSet<>();
+			this.listeners = new CopyOnWriteArraySet<>();
 		}
 
-		public synchronized void add(L listener)
+		public void add(L listener)
 		{
 			listeners.add(listener);
 		}
 
-		public synchronized void remove(L listener)
+		public void remove(L listener)
 		{
 			listeners.remove(listener);
 		}
 
-		public synchronized void clear()
+		public void clear()
 		{
 			listeners.clear();
 		}
 
 		@Override
-		public synchronized Iterator<L> iterator()
+		public Iterator<L> iterator()
 		{
 			return listeners.iterator();
 		}
 
-		public synchronized boolean isEmpty()
+		public boolean isEmpty()
 		{
 			return listeners.isEmpty();
 		}
@@ -94,24 +99,22 @@ public class PersistenceListenerManager
 			}
 
 			@Override
-			public synchronized void remove(L listener)
+			public void remove(L listener)
 			{
-				super.remove(listener);
-				if (isEmpty())
+				synchronized (ListenersByUuid.this)
 				{
-					synchronized (ListenersByUuid.this)
-					{
+					super.remove(listener);
+					if (isEmpty())
 						map.remove(uuid);
-					}
 				}
 			}
 
 			@Override
-			public synchronized void clear()
+			public void clear()
 			{
-				super.clear();
 				synchronized (ListenersByUuid.this)
 				{
+					super.clear();
 					map.remove(uuid);
 				}
 			}
