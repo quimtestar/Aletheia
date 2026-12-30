@@ -24,7 +24,10 @@ import java.io.DataOutputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.SocketOption;
+import java.net.StandardSocketOptions;
 import java.nio.channels.SocketChannel;
+import java.util.Set;
 
 import org.apache.logging.log4j.Logger;
 
@@ -42,11 +45,16 @@ import aletheia.utilities.aborter.Aborter.AbortException;
 import aletheia.utilities.aborter.ListenableAborter;
 import aletheia.utilities.io.NonBlockingSocketChannelStream;
 
+import jdk.net.ExtendedSocketOptions;
+
 public abstract class PeerToPeerConnection extends Thread
 {
 	private final static Logger logger = LoggerManager.instance.logger();
 
 	private final static float socketChannelExtraTime = PeerToPeerNodeProperties.instance.isDebug() ? 0f : 0.1f; // in secs;
+	private final static int keepAliveIdle = 20; // in secs
+	private final static int keepAliveInterval = 5; // in secs
+	private final static int keepAliveCount = 4;
 
 	private final PeerToPeerNode peerToPeerNode;
 	private final SocketChannel socketChannel;
@@ -98,6 +106,7 @@ public abstract class PeerToPeerConnection extends Thread
 		this.peerToPeerNode = peerToPeerNode;
 		this.socketChannel = socketChannel;
 		this.socketChannel.configureBlocking(false);
+		enableKeepAlive(socketChannel);
 		this.remoteAddress = remoteAddress;
 		this.inputStream = new TimeLimitNonBlockingSocketChannelInputStream(socketChannel, (long) (1000 * socketChannelExtraTime));
 		this.dataIn = new DataInputStream(inputStream);
@@ -106,6 +115,22 @@ public abstract class PeerToPeerConnection extends Thread
 
 		this.caughtException = null;
 		this.shutdownSocketWhenFinish = true;
+	}
+
+	/**
+	 * An idle connection might be broken without any notice (network change, suspended computer...). With this, the
+	 * operating system checks it periodically and closes it when the other side doesn't answer.
+	 */
+	private static void enableKeepAlive(SocketChannel socketChannel) throws IOException
+	{
+		socketChannel.setOption(StandardSocketOptions.SO_KEEPALIVE, true);
+		Set<SocketOption<?>> supportedOptions = socketChannel.supportedOptions();
+		if (supportedOptions.contains(ExtendedSocketOptions.TCP_KEEPIDLE))
+			socketChannel.setOption(ExtendedSocketOptions.TCP_KEEPIDLE, keepAliveIdle);
+		if (supportedOptions.contains(ExtendedSocketOptions.TCP_KEEPINTERVAL))
+			socketChannel.setOption(ExtendedSocketOptions.TCP_KEEPINTERVAL, keepAliveInterval);
+		if (supportedOptions.contains(ExtendedSocketOptions.TCP_KEEPCOUNT))
+			socketChannel.setOption(ExtendedSocketOptions.TCP_KEEPCOUNT, keepAliveCount);
 	}
 
 	protected PeerToPeerConnection(PeerToPeerNode peerToPeerNode, SocketChannel socketChannel) throws IOException
