@@ -74,7 +74,7 @@ public abstract class BerkeleyDBAbstractPersonsSortedSet<K> extends BerkeleyDBAb
 	private K subSetFromKey(Person fromPerson)
 	{
 		K key = personKey(fromPerson);
-		if (getKeyComparator().compare(getFromKey(), key) > 0)
+		if ((getFromKey() == null) || getKeyComparator().compare(getFromKey(), key) < 0)
 			return key;
 		return getFromKey();
 	}
@@ -82,7 +82,7 @@ public abstract class BerkeleyDBAbstractPersonsSortedSet<K> extends BerkeleyDBAb
 	private K subSetToKey(Person toPerson)
 	{
 		K key = personKey(toPerson);
-		if (getKeyComparator().compare(getToKey(), key) < 0)
+		if ((getToKey() == null) || getKeyComparator().compare(getToKey(), key) > 0)
 			return key;
 		return getToKey();
 	}
@@ -96,13 +96,13 @@ public abstract class BerkeleyDBAbstractPersonsSortedSet<K> extends BerkeleyDBAb
 	@Override
 	public CloseableSortedSet<Person> headSet(Person toPerson)
 	{
-		return newBerkeleyDBPersonsSortedSet(null, subSetToKey(toPerson));
+		return newBerkeleyDBPersonsSortedSet(getFromKey(), subSetToKey(toPerson));
 	}
 
 	@Override
 	public CloseableSortedSet<Person> tailSet(Person fromPerson)
 	{
-		return newBerkeleyDBPersonsSortedSet(subSetFromKey(fromPerson), null);
+		return newBerkeleyDBPersonsSortedSet(subSetFromKey(fromPerson), getToKey());
 	}
 
 	@Override
