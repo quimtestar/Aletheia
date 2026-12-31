@@ -414,15 +414,12 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	}
 
 	/**
-	 * Must be done in the event dispatch thread: meanwhile, that thread might be
-	 * writing to the command line and we could end in a deadlock.
+	 * Changes to the components must be done in the event dispatch thread:
+	 * meanwhile, that thread might be writing to the command line and we could
+	 * end in a deadlock.
 	 */
-	private void refreshContentPane()
+	private static void invokeInEventDispatchThread(Runnable runnable)
 	{
-		Runnable runnable = () -> {
-			setContentPane(aletheiaContentPane);
-			pack();
-		};
 		if (SwingUtilities.isEventDispatchThread())
 			runnable.run();
 		else
@@ -436,6 +433,14 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 				throw new RuntimeException(e);
 			}
 		}
+	}
+
+	private void refreshContentPane()
+	{
+		invokeInEventDispatchThread(() -> {
+			setContentPane(aletheiaContentPane);
+			pack();
+		});
 	}
 
 	public boolean updateContentPane(boolean init)
@@ -541,10 +546,12 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 
 	public void updateFontSize()
 	{
-		aletheiaContentPane.updateFontSize();
-		if (personsDialog != null)
-			personsDialog.updateFontSize();
-		extraFramesUpdateFontSize();
+		invokeInEventDispatchThread(() -> {
+			aletheiaContentPane.updateFontSize();
+			if (personsDialog != null)
+				personsDialog.updateFontSize();
+			extraFramesUpdateFontSize();
+		});
 	}
 
 	public void lock(Collection<Transaction> owners)
