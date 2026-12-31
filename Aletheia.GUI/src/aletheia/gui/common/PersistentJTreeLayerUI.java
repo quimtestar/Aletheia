@@ -26,8 +26,10 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import javax.swing.JComponent;
@@ -144,14 +146,26 @@ public class PersistentJTreeLayerUI<T extends JComponent> extends LayerUI<T>
 			this.transactionHook = new TransactionHook();
 		}
 
-		private synchronized void lock(Collection<? extends Transaction> transactions)
+		private void lock(Collection<? extends Transaction> transactions)
 		{
-			lockJLayer();
-			for (Transaction transaction : transactions)
+			/*
+			 * The transactions that are already closed are not in this collection
+			 * any more, so it might be empty.
+			 */
+			List<Transaction> list = new ArrayList<>(transactions);
+			if (list.isEmpty())
+				return;
+			synchronized (this)
 			{
-				pending.add(transaction);
-				transaction.runWhenClose(transactionHook);
+				pending.addAll(list);
+				lockJLayer();
 			}
+			/*
+			 * Not synchronized: a transaction being closed calls to unlock with
+			 * its own monitor taken.
+			 */
+			for (Transaction transaction : list)
+				transaction.runWhenClose(transactionHook);
 		}
 
 		private synchronized void unlock(Transaction transaction)
@@ -253,7 +267,7 @@ public class PersistentJTreeLayerUI<T extends JComponent> extends LayerUI<T>
 		}
 	}
 
-	public synchronized void lock(Collection<? extends Transaction> owners)
+	public void lock(Collection<? extends Transaction> owners)
 	{
 		lockTransactionManager.lock(owners);
 	}
