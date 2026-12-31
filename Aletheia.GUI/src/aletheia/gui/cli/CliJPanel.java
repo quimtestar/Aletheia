@@ -190,22 +190,27 @@ public class CliJPanel extends JPanel implements CommandSource
 
 		private final ArrayList<String> commandList;
 		private int position;
+		// The last command of the list hasn't been run, it was just being edited.
+		private boolean draft;
 
 		public CommandHistory()
 		{
 			commandList = new ArrayList<>();
 			position = 0;
+			draft = false;
 		}
 
 		public synchronized void addAndPosition(String command)
 		{
 			add(command);
+			draft = false;
 			position = commandList.size();
 		}
 
 		public synchronized void add(String command)
 		{
 			commandList.add(command);
+			draft = true;
 			if (commandList.size() >= sizeLimit)
 				purge(sizePurge);
 		}
@@ -232,8 +237,11 @@ public class CliJPanel extends JPanel implements CommandSource
 
 		public synchronized String increase()
 		{
-			if (++position >= commandList.size() - 1)
+			if (++position >= commandList.size() - 1 && draft)
+			{
+				draft = false;
 				return commandList.remove(position);
+			}
 			else
 				return commandList.get(position);
 		}
