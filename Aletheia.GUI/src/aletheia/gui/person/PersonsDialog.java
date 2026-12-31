@@ -60,10 +60,10 @@ public class PersonsDialog extends JDialog
 				switch (i)
 				{
 				case 0:
-					personJTable.dispatchEvent(e);
+					privatePersonJTable.dispatchEvent(e);
 					break;
 				case 1:
-					privatePersonJTable.dispatchEvent(e);
+					personJTable.dispatchEvent(e);
 					break;
 				}
 			}
@@ -98,6 +98,7 @@ public class PersonsDialog extends JDialog
 			@Override
 			public void windowClosing(WindowEvent e)
 			{
+				privatePersonJTable.cancelEditing();
 				personJTable.cancelEditing();
 			}
 
