@@ -1799,9 +1799,12 @@ public class ContextJTreeModel extends PersistentTreeModel
 	private boolean nodeStructureChanged(final GroupSorterContextJTreeNode<? extends Statement> node)
 	{
 		node.cleanRenderer();
-		ListChanges<Sorter> changes = node.changeSorterList();
-		if (changes != null)
+		final GroupSorterContextJTreeNode<? extends Statement>.SorterListChange change = node.changeSorterList();
+		if (change == null)
+			return false;
+		try
 		{
+			ListChanges<Sorter> changes = change.getChanges();
 			final TreeModelEvent eRemoves;
 			if (!changes.removedElements().isEmpty())
 			{
@@ -1846,13 +1849,16 @@ public class ContextJTreeModel extends PersistentTreeModel
 				eInserts = null;
 			if (eRemoves != null || eInserts != null)
 			{
-				final TreeModelEvent eStructure = new TreeModelEvent(this, node.path());
-
 				SwingUtilities.invokeLater(new Runnable()
 				{
 					@Override
 					public void run()
 					{
+						if (!change.show())
+						{
+							showNodeStructure(node);
+							return;
+						}
 						try
 						{
 							synchronized (getListeners())
@@ -1873,11 +1879,7 @@ public class ContextJTreeModel extends PersistentTreeModel
 							if (sorterList != null)
 								for (Sorter sorter : sorterList)
 									nodeMapRemoveRecursive(sorter);
-							synchronized (getListeners())
-							{
-								for (TreeModelListener l : getListeners())
-									persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, eStructure);
-							}
+							showNodeStructure(node);
 						}
 
 					}
@@ -1885,8 +1887,30 @@ public class ContextJTreeModel extends PersistentTreeModel
 				});
 				return true;
 			}
+			return false;
 		}
-		return false;
+		catch (PersistenceLockTimeoutException e)
+		{
+			// The list has already changed, so the tree must be notified anyway.
+			logger.trace(e.getMessage(), e);
+			SwingUtilities.invokeLater(() -> showNodeStructure(node));
+			return true;
+		}
+	}
+
+	/**
+	 * Makes the tree read again the whole structure of a node. Must be called in
+	 * the event dispatch thread.
+	 */
+	private void showNodeStructure(GroupSorterContextJTreeNode<? extends Statement> node)
+	{
+		node.showSorterList();
+		TreeModelEvent eStructure = new TreeModelEvent(this, node.path());
+		synchronized (getListeners())
+		{
+			for (TreeModelListener l : getListeners())
+				persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, eStructure);
+		}
 	}
 
 	public boolean nodeStructureChangedDegenerateCheck(GroupSorterContextJTreeNode<? extends Statement> node)
@@ -1921,17 +1945,7 @@ public class ContextJTreeModel extends PersistentTreeModel
 			for (Sorter sorter : sorterList)
 				nodeMapRemoveRecursive(sorter);
 		node.changeSorterList();
-		final TreeModelEvent eStructure = new TreeModelEvent(this, node.path());
-		SwingUtilities.invokeLater(new Runnable()
-		{
-			@Override
-			public void run()
-			{
-				for (TreeModelListener l : getListeners())
-					persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, eStructure);
-			}
-
-		});
+		SwingUtilities.invokeLater(() -> showNodeStructure(node));
 	}
 
 }

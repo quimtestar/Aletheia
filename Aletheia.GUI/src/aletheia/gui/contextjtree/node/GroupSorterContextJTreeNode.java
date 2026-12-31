@@ -116,12 +116,68 @@ public abstract class GroupSorterContextJTreeNode<S extends Statement> extends S
 
 	}
 
+	/**
+	 * A change of the sorter list that the tree hasn't been notified of yet.
+	 */
+	public class SorterListChange
+	{
+		private final SorterListManager oldManager;
+		private final SorterListManager manager;
+		private final ListChanges<Sorter> changes;
+
+		private SorterListChange(SorterListManager oldManager, SorterListManager manager)
+		{
+			this.oldManager = oldManager;
+			this.manager = manager;
+			this.changes = new ListChanges<>(oldManager.getSorterList(), manager.getSorterList());
+		}
+
+		public ListChanges<Sorter> getChanges()
+		{
+			return changes;
+		}
+
+		/**
+		 * Makes the new list visible to the tree. Must be called in the event
+		 * dispatch thread, just before notifying the tree model listeners.
+		 *
+		 * @return False if the tree isn't showing the list this change starts
+		 *         from, so the change can't be applied.
+		 */
+		public boolean show()
+		{
+			synchronized (GroupSorterContextJTreeNode.this)
+			{
+				if (!shownSorterListManager.getSorterList().equals(oldManager.getSorterList()))
+					return false;
+				shownSorterListManager = manager;
+				return true;
+			}
+		}
+	}
+
+	/**
+	 * Makes the current list visible to the tree. Must be called in the event
+	 * dispatch thread, just before notifying a change of the whole structure.
+	 */
+	public synchronized void showSorterList()
+	{
+		shownSorterListManager = sorterListManager;
+	}
+
 	private SorterListManager sorterListManager;
+
+	/**
+	 * The list the tree knows about. It lags behind {@link #sorterListManager}
+	 * until the tree is notified of the change.
+	 */
+	private SorterListManager shownSorterListManager;
 
 	public GroupSorterContextJTreeNode(ContextJTreeModel model, GroupSorter<S> sorter)
 	{
 		super(model, sorter);
 		sorterListManager = null;
+		shownSorterListManager = null;
 	}
 
 	@SuppressWarnings("unchecked")
@@ -144,18 +200,27 @@ public abstract class GroupSorterContextJTreeNode<S extends Statement> extends S
 	private synchronized SorterListManager obtainSorterListManager()
 	{
 		if (sorterListManager == null)
+		{
 			sorterListManager = new SorterListManager();
+			shownSorterListManager = sorterListManager;
+		}
 		return sorterListManager;
-	}
-
-	private synchronized void clearSorterListManager()
-	{
-		sorterListManager = null;
 	}
 
 	private synchronized List<Sorter> obtainSorterList()
 	{
 		return obtainSorterListManager().getSorterList();
+	}
+
+	private synchronized List<Sorter> obtainShownSorterList()
+	{
+		obtainSorterListManager();
+		return shownSorterListManager.getSorterList();
+	}
+
+	private synchronized boolean isObsolete(Sorter sorter)
+	{
+		return shownSorterListManager != sorterListManager && !obtainSorterList().contains(sorter);
 	}
 
 	public synchronized List<Sorter> getSorterList()
@@ -204,20 +269,23 @@ public abstract class GroupSorterContextJTreeNode<S extends Statement> extends S
 	{
 		if (!isCached())
 			return new EmptyContextJTreeNode(getModel(), this);
-		return getModel().getNodeMap().get(obtainSorterList().get(childIndex));
+		Sorter sorter = obtainShownSorterList().get(childIndex);
+		if (isObsolete(sorter))
+			return new EmptyContextJTreeNode(getModel(), this);
+		return getModel().getNodeMap().get(sorter);
 	}
 
 	@Override
 	public int getChildCount()
 	{
-		return obtainSorterList().size();
+		return obtainShownSorterList().size();
 	}
 
 	@Override
 	public int getIndex(ContextJTreeNode node)
 	{
 		if (node instanceof SorterContextJTreeNode)
-			return obtainSorterList().indexOf(((SorterContextJTreeNode) node).getSorter());
+			return obtainShownSorterList().indexOf(((SorterContextJTreeNode) node).getSorter());
 		else
 			return super.getIndex(node);
 	}
@@ -280,14 +348,13 @@ public abstract class GroupSorterContextJTreeNode<S extends Statement> extends S
 		return new GroupSorterContextJTreeNodeRenderer(contextJTree, this);
 	}
 
-	public synchronized ListChanges<Sorter> changeSorterList()
+	public synchronized SorterListChange changeSorterList()
 	{
-		List<Sorter> oldSorterList = getSorterList();
-		if (oldSorterList == null)
+		SorterListManager oldManager = getSorterListManager();
+		if (oldManager == null)
 			return null;
-		clearSorterListManager();
-		List<Sorter> newSorterList = obtainSorterList();
-		return new ListChanges<>(oldSorterList, newSorterList);
+		sorterListManager = new SorterListManager();
+		return new SorterListChange(oldManager, sorterListManager);
 	}
 
 	public void setExpanded(boolean expanded)
