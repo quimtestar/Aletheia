@@ -43,6 +43,12 @@ public class MalePeerToPeerNode extends PeerToPeerNode
 
 	private final InetSocketAddress surrogateAddress;
 
+	/**
+	 * The surrogate address with the host name resolved the last time we tried
+	 * to connect to it.
+	 */
+	private volatile InetSocketAddress resolvedSurrogateAddress;
+
 	private class ConjugalMaintainer extends Thread
 	{
 		private final static int conjugalConnectionInterval = 5000;
@@ -123,7 +129,9 @@ public class MalePeerToPeerNode extends PeerToPeerNode
 
 		private synchronized void conjugalConnect() throws ConnectException, IOException, InterruptedException
 		{
-			conjugalMalePeerToPeerConnection = MalePeerToPeerNode.this.conjugalConnect(surrogateAddress);
+			// The name is resolved on each try; it might not be possible yet, or the address might have changed.
+			resolvedSurrogateAddress = new InetSocketAddress(surrogateAddress.getHostString(), surrogateAddress.getPort());
+			conjugalMalePeerToPeerConnection = MalePeerToPeerNode.this.conjugalConnect(resolvedSurrogateAddress);
 			maleConjugalPhase = conjugalMalePeerToPeerConnection.waitForMaleConjugalPhase();
 			if (maleConjugalPhase == null)
 			{
@@ -186,6 +194,7 @@ public class MalePeerToPeerNode extends PeerToPeerNode
 	{
 		super(persistenceManager);
 		this.surrogateAddress = surrogateAddress;
+		this.resolvedSurrogateAddress = surrogateAddress;
 		this.conjugalManager = new ConjugalManager();
 		this.conjugalNetworkJoinThread = new ConjugalNetworkJoinThread(this);
 
@@ -230,7 +239,7 @@ public class MalePeerToPeerNode extends PeerToPeerNode
 
 	private NodeAddress getFemaleNodeAddress()
 	{
-		return new NodeAddress(getFemaleNodeUuid(), surrogateAddress);
+		return new NodeAddress(getFemaleNodeUuid(), resolvedSurrogateAddress);
 	}
 
 	@Override

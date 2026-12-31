@@ -336,9 +336,10 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 					peerToPeerNode.shutdown(true);
 					peerToPeerNode = null;
 				}
-				InetAddress address = InetAddress.getByName(preferences.peerToPeerNode().malePeerToPeerNode().getP2pSurrogateAddress());
+				String address = preferences.peerToPeerNode().malePeerToPeerNode().getP2pSurrogateAddress();
 				int port = preferences.peerToPeerNode().malePeerToPeerNode().getP2pSurrogatePort();
-				InetSocketAddress surrogateAddress = new InetSocketAddress(address, port);
+				// The node resolves the name each time it tries to connect.
+				InetSocketAddress surrogateAddress = InetSocketAddress.createUnresolved(address, port);
 				if (peerToPeerNode != null)
 				{
 					if (!((MalePeerToPeerNode) peerToPeerNode).getSurrogateAddress().equals(surrogateAddress))
@@ -351,6 +352,10 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 				{
 					peerToPeerNode = new MalePeerToPeerNode(persistenceManager, surrogateAddress);
 					created = true;
+					if (!init && new InetSocketAddress(address, port).isUnresolved())
+						JOptionPane.showMessageDialog(this,
+								MiscUtilities.wrapText("Can't resolve the surrogate address " + address + " now. The connection will be retried.", 80), "Warning",
+								JOptionPane.WARNING_MESSAGE);
 				}
 				break;
 			}
