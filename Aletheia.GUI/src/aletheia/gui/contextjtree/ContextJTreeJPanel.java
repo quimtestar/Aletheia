@@ -31,6 +31,7 @@ import aletheia.gui.authority.AuthorityJPanel;
 import aletheia.gui.common.DraggableJScrollPane;
 import aletheia.gui.common.FocusBorderManager;
 import aletheia.gui.contextjtree.sorter.Sorter;
+import aletheia.model.statement.Context;
 import aletheia.model.statement.Statement;
 import aletheia.persistence.PersistenceManager;
 import aletheia.utilities.gui.MyJSplitPane;
@@ -156,9 +157,11 @@ public class ContextJTreeJPanel extends JPanel
 	public synchronized void resetContextJTree() throws InterruptedException
 	{
 		Sorter selected = contextJTree.getSelectedSorter();
+		Context activeContext = contextJTree.getModel().getActiveContext();
 		contextJTree.close();
 		contextJTreeFocusBorderManager.close();
 		contextJTree = new ContextJTree(aletheiaJPanel);
+		contextJTree.setActiveContext(activeContext);
 		if (selected != null)
 			selectSorter(selected);
 		contextJTreeDraggableJScrollPane = new DraggableJScrollPane(contextJTree);
