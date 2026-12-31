@@ -482,9 +482,9 @@ public class CatalogTreeModel extends PersistentTreeModel
 								else if (c instanceof StatementDeletedFromContextChange)
 									statementDeletedFromContext((StatementDeletedFromContextChange) c, transaction);
 								else if (c instanceof StatementIdentifiedChange)
-									statementIdentified((StatementIdentifiedChange) c);
+									statementIdentified((StatementIdentifiedChange) c, transaction);
 								else if (c instanceof StatementUnidentifiedChange)
-									statementUnidentified((StatementUnidentifiedChange) c);
+									statementUnidentified((StatementUnidentifiedChange) c, transaction);
 								else
 									throw new Error();
 							}
@@ -515,7 +515,7 @@ public class CatalogTreeModel extends PersistentTreeModel
 		{
 			Identifier id = rootContext.identifier(transaction);
 			if (id != null)
-				statementIdentifierAddedOrDeleted(id);
+				statementIdentifierAddedOrDeleted(rootContext, id, transaction);
 		}
 
 		private void rootContextDeleted(RootContextDeletedStateChange c, Transaction transaction)
@@ -528,7 +528,7 @@ public class CatalogTreeModel extends PersistentTreeModel
 			if (identifier != null)
 			{
 				if (rootNode.getCatalog() != null && rootNode.getCatalog().getContext().refresh(transaction) != null)
-					statementIdentifierAddedOrDeleted(identifier);
+					statementIdentifierAddedOrDeleted(rootContext, identifier, transaction);
 			}
 
 		}
@@ -543,14 +543,14 @@ public class CatalogTreeModel extends PersistentTreeModel
 			statementAddedToContext(c.getContext(), c.getStatement(), transaction);
 		}
 
-		private void statementIdentified(StatementIdentifiedChange c)
+		private void statementIdentified(StatementIdentifiedChange c, Transaction transaction)
 		{
-			statementIdentified(c.getStatement(), c.getIdentifier());
+			statementIdentified(c.getStatement(), c.getIdentifier(), transaction);
 		}
 
-		private void statementUnidentified(StatementUnidentifiedChange c)
+		private void statementUnidentified(StatementUnidentifiedChange c, Transaction transaction)
 		{
-			statementUnidentified(c.getStatement(), c.getIdentifier());
+			statementUnidentified(c.getStatement(), c.getIdentifier(), transaction);
 		}
 
 		private void statementDeletedFromContext(StatementDeletedFromContextChange c, Transaction transaction)
@@ -570,11 +570,51 @@ public class CatalogTreeModel extends PersistentTreeModel
 			return node;
 		}
 
-		private synchronized void statementIdentifierAddedOrDeleted(Identifier identifier)
+		/**
+		 * The deepest node whose children might have changed when a statement is
+		 * added to or deleted from a namespace. If the namespace has just appeared or
+		 * has become empty, it's one of the nodes above.
+		 */
+		private CatalogTreeNode searchChangedNode(Namespace namespace, Transaction transaction)
 		{
-			// What if suddenly appears a namespace at a higher level than the identifier of the present statement
-			Namespace namespace = identifier.getNamespace();
-			CatalogTreeNode node = searchNode(namespace);
+			CatalogTreeNode node = rootNode;
+			for (NodeNamespace nns : namespace.prefixList())
+			{
+				if (!node.childrenLoaded())
+					return null;
+				CatalogTreeNode child = node.getChild(nns);
+				if (child == null)
+					break;
+				node = child;
+			}
+			while (node instanceof SubCatalogTreeNode && ((SubCatalogTreeNode) node).isEmpty(transaction))
+				node = ((SubCatalogTreeNode) node).getParent();
+			return node;
+		}
+
+		/**
+		 * The catalog shows only the statements of the contexts in the path of its
+		 * context, but the listener is also notified of the ones inside other
+		 * contexts.
+		 */
+		private boolean isInCatalog(Statement statement, Transaction transaction)
+		{
+			if (rootNode.getCatalog() == null)
+				return false;
+			Context context = rootNode.getCatalog().getContext().refresh(transaction);
+			if (context == null)
+				return false;
+			for (Statement st : context.statementPath(transaction))
+				if (statement instanceof RootContext ? st.equals(statement) : st.getUuid().equals(statement.getContextUuid()))
+					return true;
+			return false;
+		}
+
+		private synchronized void statementIdentifierAddedOrDeleted(Statement statement, Identifier identifier, Transaction transaction)
+		{
+			if (!isInCatalog(statement, transaction))
+				return;
+			CatalogTreeNode node = searchChangedNode(identifier.getNamespace(), transaction);
 			if (node != null)
 			{
 				node.rebuildChildren();
@@ -599,7 +639,7 @@ public class CatalogTreeModel extends PersistentTreeModel
 		{
 			Identifier id = statement.identifier(transaction);
 			if (id != null)
-				statementIdentifierAddedOrDeleted(id);
+				statementIdentifierAddedOrDeleted(statement, id, transaction);
 		}
 
 		public void statementDeletedFromContext(Context context, Statement statement, Identifier identifier, Transaction transaction)
@@ -607,18 +647,18 @@ public class CatalogTreeModel extends PersistentTreeModel
 			if (identifier != null)
 			{
 				if (rootNode.getCatalog() != null && rootNode.getCatalog().getContext().refresh(transaction) != null)
-					statementIdentifierAddedOrDeleted(identifier);
+					statementIdentifierAddedOrDeleted(statement, identifier, transaction);
 			}
 		}
 
-		public void statementIdentified(Statement statement, Identifier identifier)
+		public void statementIdentified(Statement statement, Identifier identifier, Transaction transaction)
 		{
-			statementIdentifierAddedOrDeleted(identifier);
+			statementIdentifierAddedOrDeleted(statement, identifier, transaction);
 		}
 
-		public void statementUnidentified(Statement statement, Identifier identifier)
+		public void statementUnidentified(Statement statement, Identifier identifier, Transaction transaction)
 		{
-			statementIdentifierAddedOrDeleted(identifier);
+			statementIdentifierAddedOrDeleted(statement, identifier, transaction);
 		}
 
 		public void provedStateChanged(Statement statement, boolean proved, Transaction transaction)

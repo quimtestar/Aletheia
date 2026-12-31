@@ -19,7 +19,6 @@
  ******************************************************************************/
 package aletheia.gui.catalogjtree;
 
-import javax.swing.tree.TreeNode;
 import javax.swing.tree.TreePath;
 
 import aletheia.model.catalog.SubCatalog;
@@ -54,9 +53,17 @@ public class SubCatalogTreeNode extends CatalogTreeNode
 	}
 
 	@Override
-	public TreeNode getParent()
+	public CatalogTreeNode getParent()
 	{
 		return parent;
+	}
+
+	/**
+	 * There's no statement left with this prefix.
+	 */
+	public boolean isEmpty(Transaction transaction)
+	{
+		return getCatalog().statement(transaction) == null && getCatalog().subCatalogs(transaction).isEmpty();
 	}
 
 	@Override
