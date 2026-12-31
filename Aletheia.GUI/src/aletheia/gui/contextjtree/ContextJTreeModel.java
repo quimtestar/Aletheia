@@ -1112,6 +1112,8 @@ public class ContextJTreeModel extends PersistentTreeModel
 		private void rootContextAdded(RootContext rootContext, Transaction transaction)
 		{
 			rootContext = rootContext.refresh(transaction);
+			if (rootContext == null)
+				return;
 			StatementContextJTreeNode node = addStatement(rootContext);
 			if (node != null)
 			{
@@ -1199,6 +1201,8 @@ public class ContextJTreeModel extends PersistentTreeModel
 		private void statementAddedToContext(Context context, Statement statement, Transaction transaction)
 		{
 			statement = statement.refresh(transaction);
+			if (statement == null)
+				return;
 			StatementContextJTreeNode node = addStatement(statement);
 			if (node != null)
 			{
@@ -1280,6 +1284,8 @@ public class ContextJTreeModel extends PersistentTreeModel
 				}
 			}
 			statement = statement.refresh(transaction);
+			if (statement == null)
+				return;
 			node = addStatement(statement);
 			if (node != null)
 			{
