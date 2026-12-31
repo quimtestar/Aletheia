@@ -221,6 +221,45 @@ public class SignatureRequestTreeModel extends PersistentTreeModel
 			});
 		}
 
+		private void clearContextRenderer(Transaction transaction, final Context context)
+		{
+			transaction.runWhenCommit(new Transaction.Hook()
+			{
+
+				@Override
+				public void run(Transaction closedTransaction)
+				{
+					final ActualContextSignatureRequestTreeNode node = cachedActualContextNode(context);
+					if (node != null)
+					{
+						SwingUtilities.invokeLater(new Runnable()
+						{
+
+							@Override
+							public void run()
+							{
+								node.clearRenderer();
+								TreeModelEvent e = new TreeModelEvent(this, node.path());
+								Collection<TreeModelListener> listeners = getListeners();
+								synchronized (listeners)
+								{
+									for (TreeModelListener listener : listeners)
+										persistenceLockTimeoutSwingInvokeLaterTreeNodesChanged(listener, e);
+								}
+							}
+						});
+					}
+				}
+			});
+		}
+
+		private void statementIdentifierChanged(Transaction transaction, Statement statement)
+		{
+			clearStatementRenderers(transaction, statement);
+			if (statement instanceof Context)
+				clearContextRenderer(transaction, (Context) statement);
+		}
+
 		@Override
 		public void provedStateChanged(Transaction transaction, Statement statement, boolean proved)
 		{
@@ -302,13 +341,13 @@ public class SignatureRequestTreeModel extends PersistentTreeModel
 		@Override
 		public void statementIdentified(Transaction transaction, Statement statement, Identifier identifier)
 		{
-			clearStatementRenderers(transaction, statement);
+			statementIdentifierChanged(transaction, statement);
 		}
 
 		@Override
 		public void statementUnidentified(Transaction transaction, Statement statement, Identifier identifier)
 		{
-			clearStatementRenderers(transaction, statement);
+			statementIdentifierChanged(transaction, statement);
 		}
 
 		@Override
@@ -794,6 +833,7 @@ public class SignatureRequestTreeModel extends PersistentTreeModel
 				ContextCacheKey contextCacheKey = (ContextCacheKey) cacheKey;
 				getPersistenceManager().getListenerManager().getStatementStateListeners().remove(contextCacheKey.contextUuid, nodeStateListener);
 				getPersistenceManager().getListenerManager().getSubNomenclatorListeners().remove(contextCacheKey.contextUuid, nodeStateListener);
+				getPersistenceManager().getListenerManager().getRootNomenclatorListeners().remove(contextCacheKey.contextUuid, nodeStateListener);
 			}
 			else if (cacheKey instanceof RequestCacheKey)
 			{

@@ -21,6 +21,7 @@ package aletheia.gui.signaturerequestjtree;
 
 import aletheia.model.authority.SignatureRequest;
 import aletheia.model.statement.Context;
+import aletheia.model.statement.RootContext;
 import aletheia.persistence.Transaction;
 import aletheia.persistence.collections.statement.SubContextsSet;
 
@@ -34,6 +35,8 @@ public class ActualContextSignatureRequestTreeNode extends ContextSignatureReque
 		this.context = context;
 		context.addStateListener(getModel().getNodeStateListener());
 		context.addNomenclatorListener(getModel().getNodeStateListener());
+		if (context instanceof RootContext)
+			((RootContext) context).addRootNomenclatorListener(getModel().getNodeStateListener());
 	}
 
 	@Override
