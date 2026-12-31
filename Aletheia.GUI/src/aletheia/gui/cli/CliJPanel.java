@@ -2828,7 +2828,7 @@ public class CliJPanel extends JPanel implements CommandSource
 					int totalWidth = 0;
 					for (int w : widths_)
 						totalWidth += ((w + 10) / 8) * 8;
-					if (totalWidth >= textPaneWidth)
+					if (columns != null && totalWidth >= textPaneWidth)
 						break;
 					columns = columns_;
 					widths = widths_;
