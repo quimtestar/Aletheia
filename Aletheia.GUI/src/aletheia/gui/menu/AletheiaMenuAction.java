@@ -20,8 +20,10 @@
 package aletheia.gui.menu;
 
 import javax.swing.AbstractAction;
+import javax.swing.JOptionPane;
 
 import aletheia.gui.app.DesktopAletheiaJFrame;
+import aletheia.utilities.MiscUtilities;
 
 public abstract class AletheiaMenuAction extends AbstractAction
 {
@@ -49,6 +51,14 @@ public abstract class AletheiaMenuAction extends AbstractAction
 	public DesktopAletheiaJFrame getAletheiaJFrame()
 	{
 		return getAletheiaJMenuBar().getAletheiaJFrame();
+	}
+
+	protected void showErrorMessage(Exception e)
+	{
+		String message = e.getMessage();
+		if (message == null)
+			message = e.toString();
+		JOptionPane.showMessageDialog(getAletheiaJFrame(), MiscUtilities.wrapText(message, 80), "Error", JOptionPane.ERROR_MESSAGE);
 	}
 
 }

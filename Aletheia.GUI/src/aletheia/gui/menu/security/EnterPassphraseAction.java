@@ -22,11 +22,8 @@ package aletheia.gui.menu.security;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
-import javax.swing.JOptionPane;
-
 import aletheia.gui.common.PassphraseDialog;
 import aletheia.gui.menu.AletheiaMenuAction;
-import aletheia.utilities.MiscUtilities;
 
 public class EnterPassphraseAction extends AletheiaMenuAction
 {
@@ -51,7 +48,7 @@ public class EnterPassphraseAction extends AletheiaMenuAction
 			}
 			catch (Exception ex)
 			{
-				JOptionPane.showMessageDialog(getAletheiaJFrame(), MiscUtilities.wrapText(ex.getMessage(), 80), "Error", JOptionPane.ERROR_MESSAGE);
+				showErrorMessage(ex);
 			}
 		}
 	}

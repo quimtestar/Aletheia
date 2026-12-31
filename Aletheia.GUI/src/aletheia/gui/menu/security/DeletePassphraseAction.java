@@ -49,7 +49,7 @@ public class DeletePassphraseAction extends AletheiaMenuAction
 			}
 			catch (Exception ex)
 			{
-				JOptionPane.showMessageDialog(getAletheiaJFrame(), MiscUtilities.wrapText(ex.getMessage(), 80), "Error", JOptionPane.ERROR_MESSAGE);
+				showErrorMessage(ex);
 			}
 	}
 

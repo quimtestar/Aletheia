@@ -80,7 +80,7 @@ public class PassphraseDialog extends JDialog
 			private void update()
 			{
 				if (confirmField != null)
-					okButton.setEnabled(Arrays.equals(passwordField.getPassword(), confirmField.getPassword()));
+					okButton.setEnabled(isConfirmed());
 			}
 
 		};
@@ -150,7 +150,7 @@ public class PassphraseDialog extends JDialog
 				@Override
 				public void actionPerformed(ActionEvent e)
 				{
-					if (Arrays.equals(passwordField.getPassword(), confirmField.getPassword()))
+					if (isConfirmed())
 					{
 						passphrase = passwordField.getPassword();
 						dispose();
@@ -169,6 +169,7 @@ public class PassphraseDialog extends JDialog
 		JPanel buttonPanel = new JPanel(new GridBagLayout());
 		Insets buttonInsets = new Insets(10, 10, 10, 10);
 		this.okButton = new JButton(new OkAction());
+		this.okButton.setEnabled(!confirm);
 		{
 			GridBagConstraints gbc = new GridBagConstraints();
 			gbc.gridx = 0;
@@ -191,6 +192,12 @@ public class PassphraseDialog extends JDialog
 		this.setLocationRelativeTo(frame);
 		this.setVisible(true);
 
+	}
+
+	private boolean isConfirmed()
+	{
+		char[] password = passwordField.getPassword();
+		return password.length > 0 && Arrays.equals(password, confirmField.getPassword());
 	}
 
 	protected JFrame getFrame()
