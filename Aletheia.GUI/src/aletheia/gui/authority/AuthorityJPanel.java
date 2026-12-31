@@ -425,11 +425,8 @@ public class AuthorityJPanel extends JPanel
 
 	public synchronized void close()
 	{
-
-		if (delegateTreeJTree != null)
-			delegateTreeJTree.close();
-		if (delegateTreeFocusBorderManager != null)
-			delegateTreeFocusBorderManager.close();
+		// Closes the components and removes the listeners.
+		clear();
 	}
 
 	public void updatedContextJTree(ContextJTree contextJTree)

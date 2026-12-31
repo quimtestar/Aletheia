@@ -776,9 +776,13 @@ public class SignatureRequestTreeModel extends PersistentTreeModel
 
 	public synchronized void shutdown()
 	{
-		for (CacheKey key : nodeCacheMap.keySet())
+		for (CacheKey key : new BufferedList<>(nodeCacheMap.keySet()))
+		{
+			nodeCacheMap.remove(key);
 			unlistenCacheKey(key);
+		}
 		getPersistenceManager().getListenerManager().getSignatureRequestAddStateListeners().remove(getNodeStateListener());
+		getPersistenceManager().getListenerManager().getRootContextTopStateListeners().remove(getNodeStateListener());
 	}
 
 	private synchronized void unlistenCacheKey(CacheKey cacheKey)
