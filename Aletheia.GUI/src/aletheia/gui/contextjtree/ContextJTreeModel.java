@@ -1309,6 +1309,15 @@ public class ContextJTreeModel extends PersistentTreeModel
 						changed = nodeStructureChanged(pNode);
 					}
 				}
+				// With several changes in a row, the node might have been moved already to its
+				// new group while the statement is still listed in a node above.
+				GroupSorterContextJTreeNode<? extends Statement> aNode = pNode_;
+				while (!(aNode instanceof TopGroupSorterContextJTreeNode))
+				{
+					aNode = aNode.getParent();
+					if (!aNode.checkStatementRemove(statement))
+						nodeStructureChanged(aNode);
+				}
 			}
 			if (!(statement instanceof RootContext))
 			{
