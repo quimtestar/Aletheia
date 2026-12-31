@@ -3186,8 +3186,12 @@ public abstract class PeerToPeerNode
 	protected void asynchronousNetworkJoin(InetSocketAddress hookSocketAddress, UUID expectedPeerNodeUuid)
 			throws InterruptedException, ConnectException, IOException
 	{
-		waitForJoinedToNetwork();
-		clearJoinedToNetwork();
+		// Atomic, so that two threads can't start joining at the same time.
+		synchronized (joinedToNetworkFlag)
+		{
+			waitForJoinedToNetwork();
+			clearJoinedToNetwork();
+		}
 		try
 		{
 			joiningNetworkConnect(hookSocketAddress, expectedPeerNodeUuid);
