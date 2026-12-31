@@ -20,6 +20,7 @@
 package aletheia.gui.contextjtree.node;
 
 import java.util.Collections;
+import java.util.ConcurrentModificationException;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -27,6 +28,8 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
 import java.util.UUID;
+
+import org.apache.logging.log4j.Logger;
 
 import aletheia.gui.contextjtree.ContextJTree;
 import aletheia.gui.contextjtree.ContextJTreeModel;
@@ -36,6 +39,7 @@ import aletheia.gui.contextjtree.sorter.GroupSorter;
 import aletheia.gui.contextjtree.sorter.Sorter;
 import aletheia.gui.contextjtree.sorter.SorterDependencyFilter;
 import aletheia.gui.contextjtree.sorter.StatementSorter;
+import aletheia.log4j.LoggerManager;
 import aletheia.model.statement.Statement;
 import aletheia.persistence.Transaction;
 import aletheia.utilities.ListChanges;
@@ -47,6 +51,9 @@ import aletheia.utilities.collections.IteratorEnumeration;
 
 public abstract class GroupSorterContextJTreeNode<S extends Statement> extends SorterContextJTreeNode
 {
+	private static final Logger logger = LoggerManager.instance.logger();
+	private static final int sorterListAttempts = 10;
+
 	private class SorterListManager
 	{
 		private final BufferedList<Sorter> sorterList;
@@ -197,11 +204,31 @@ public abstract class GroupSorterContextJTreeNode<S extends Statement> extends S
 		return sorterListManager != null;
 	}
 
+	/**
+	 * Reads the list again if another transaction changes it while it's being
+	 * read.
+	 */
+	private SorterListManager makeSorterListManager()
+	{
+		for (int i = 1; i < sorterListAttempts; i++)
+		{
+			try
+			{
+				return new SorterListManager();
+			}
+			catch (ConcurrentModificationException e)
+			{
+				logger.trace("Sorter list changed while reading it", e);
+			}
+		}
+		return new SorterListManager();
+	}
+
 	private synchronized SorterListManager obtainSorterListManager()
 	{
 		if (sorterListManager == null)
 		{
-			sorterListManager = new SorterListManager();
+			sorterListManager = makeSorterListManager();
 			shownSorterListManager = sorterListManager;
 		}
 		return sorterListManager;
@@ -353,7 +380,7 @@ public abstract class GroupSorterContextJTreeNode<S extends Statement> extends S
 		SorterListManager oldManager = getSorterListManager();
 		if (oldManager == null)
 			return null;
-		sorterListManager = new SorterListManager();
+		sorterListManager = makeSorterListManager();
 		return new SorterListChange(oldManager, sorterListManager);
 	}
 

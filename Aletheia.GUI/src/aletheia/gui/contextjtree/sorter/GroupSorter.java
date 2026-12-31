@@ -20,6 +20,7 @@
 package aletheia.gui.contextjtree.sorter;
 
 import java.util.Collections;
+import java.util.ConcurrentModificationException;
 import java.util.NoSuchElementException;
 
 import aletheia.model.identifier.Identifier;
@@ -243,7 +244,8 @@ public abstract class GroupSorter<S extends Statement> extends Sorter
 												return subGroupSorter(prefix.asIdentifier());
 										}
 									}
-									throw new RuntimeException();
+									// The statement has been deleted by another transaction since we got it.
+									throw new ConcurrentModificationException();
 								}
 							}
 
