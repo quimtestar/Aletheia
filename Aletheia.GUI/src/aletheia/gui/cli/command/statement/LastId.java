@@ -129,7 +129,8 @@ public class LastId extends TransactionalCommand
 				statement = findStatementSpec(from.getPersistenceManager(), transaction, from.getActiveContext(), split.get(1));
 				if (statement == null)
 					throw new CommandParseException("Invalid top statement");
-				if (!statement.statementPath(transaction).contains(statement))
+				Context activeContext = from.getActiveContext();
+				if (activeContext == null || !activeContext.statementPath(transaction).contains(statement))
 					throw new CommandParseException("Top statement not in path");
 			}
 			else
