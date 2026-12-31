@@ -338,7 +338,7 @@ public class CatalogTreeModel extends PersistentTreeModel
 					if (ctx instanceof RootContext)
 					{
 						RootContext rootCtx = (RootContext) ctx;
-						rootCtx.removeNomenclatorListener(this);
+						rootCtx.removeRootNomenclatorListener(this);
 					}
 				}
 			}
@@ -767,6 +767,7 @@ public class CatalogTreeModel extends PersistentTreeModel
 		getPersistenceManager().getListenerManager().getRootContextTopStateListeners().remove(statementStateListener);
 		statementStateProcessorThread.shutdown();
 		statementStateProcessorThread.join();
+		statementStateListener.unlisten();
 	}
 
 	@Override
