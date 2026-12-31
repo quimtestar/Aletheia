@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.ListIterator;
 import java.util.Set;
 
+import javax.swing.SwingUtilities;
 import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.TableModel;
@@ -271,16 +272,20 @@ public class SuccessorsTableModel implements TableModel
 			@Override
 			public void run(Transaction closedTransaction)
 			{
-				for (MyTableModelEvent event : events)
-					event.getSuccessorEntryData().setSuccessor(person);
-				synchronized (listeners)
-				{
-					for (TableModelListener l : listeners)
+				// This is called in the thread that commits the transaction, and the
+				// components must be changed in the event dispatch thread.
+				SwingUtilities.invokeLater(() -> {
+					for (MyTableModelEvent event : events)
+						event.getSuccessorEntryData().setSuccessor(person);
+					synchronized (listeners)
 					{
-						for (MyTableModelEvent event : events)
-							l.tableChanged(event);
+						for (TableModelListener l : listeners)
+						{
+							for (MyTableModelEvent event : events)
+								l.tableChanged(event);
+						}
 					}
-				}
+				});
 			}
 		});
 	}

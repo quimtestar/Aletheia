@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.NoSuchElementException;
 import java.util.Set;
 
+import javax.swing.SwingUtilities;
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeModelListener;
 import javax.swing.tree.TreeNode;
@@ -83,28 +84,31 @@ public class DelegateTreeModel extends PersistentTreeModel
 				@Override
 				public void run(Transaction closedTransaction)
 				{
-					synchronized (delegateTreeModelListeners)
-					{
-						for (DelegateTreeJTree.TreeModelListener l : delegateTreeModelListeners)
-							l.preTreeStructureChanged();
-					}
-					rebuildDelegateTreeRootNode();
-					final Collection<TreeModelListener> listeners = getListeners();
-					if (!listeners.isEmpty())
-					{
-						final TreeModelEvent e = new TreeModelEvent(DelegateTreeModel.this, getRoot().path());
-						synchronized (listeners)
+					// This is called in the thread that commits the transaction, and the
+					// components must be changed in the event dispatch thread.
+					SwingUtilities.invokeLater(() -> {
+						synchronized (delegateTreeModelListeners)
 						{
-							for (TreeModelListener l : listeners)
-								persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, e);
+							for (DelegateTreeJTree.TreeModelListener l : delegateTreeModelListeners)
+								l.preTreeStructureChanged();
 						}
-					}
-					synchronized (delegateTreeModelListeners)
-					{
-						for (DelegateTreeJTree.TreeModelListener l : delegateTreeModelListeners)
-							l.postTreeStructureChanged();
-					}
-
+						rebuildDelegateTreeRootNode();
+						final Collection<TreeModelListener> listeners = getListeners();
+						if (!listeners.isEmpty())
+						{
+							final TreeModelEvent e = new TreeModelEvent(DelegateTreeModel.this, getRoot().path());
+							synchronized (listeners)
+							{
+								for (TreeModelListener l : listeners)
+									persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, e);
+							}
+						}
+						synchronized (delegateTreeModelListeners)
+						{
+							for (DelegateTreeJTree.TreeModelListener l : delegateTreeModelListeners)
+								l.postTreeStructureChanged();
+						}
+					});
 				}
 			});
 		}

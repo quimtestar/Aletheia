@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import javax.swing.SwingUtilities;
 import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.TableModel;
@@ -202,13 +203,17 @@ public class StatementListTableModel implements TableModel
 			@Override
 			public void run(Transaction closedTransaction)
 			{
-				synchronized (listeners)
-				{
-					for (TableModelListener l : listeners)
+				// This is called in the thread that commits the transaction, and the
+				// components must be changed in the event dispatch thread.
+				SwingUtilities.invokeLater(() -> {
+					synchronized (listeners)
 					{
-						l.tableChanged(event);
+						for (TableModelListener l : listeners)
+						{
+							l.tableChanged(event);
+						}
 					}
-				}
+				});
 			}
 		});
 	}
