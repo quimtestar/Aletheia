@@ -19,7 +19,6 @@
  ******************************************************************************/
 package aletheia.gui.person;
 
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.LayoutManager;
@@ -135,7 +134,7 @@ public abstract class AbstractPersonJTable extends JTable
 			else
 				renderer = new EmptyRenderer(getFontManager());
 			if (row >= 0 && !getModel().isRowPrivate(row))
-				renderer.setNormalBackgroundColor(new Color(0xefefef));
+				renderer.setNormalBackgroundColor(AletheiaLookAndFeel.theme().getTableBackground());
 			MyCellRendererComponent myCellRendererComponent = buildMyCellRendererComponent(renderer);
 			if (row >= 0)
 				myCellRendererComponent.setSelectedHasFocus(isSelected, hasFocus);
