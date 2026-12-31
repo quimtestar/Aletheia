@@ -321,13 +321,13 @@ public abstract class PeerToPeerNode
 			removeLocalResource(new SubscribedStatementsContextResource(contextLocal.getStatementUuid()));
 		}
 
-		private StatementProofResource.Metadata createStatementProofResourceMetadata(UUID statementUuid)
+		private StatementProofResource.Metadata createStatementProofResourceMetadata(UUID statementUuid, boolean provideProof)
 		{
 			Transaction transaction = getPersistenceManager().beginTransaction();
 			try
 			{
 				StatementAuthority statementAuthority = getPersistenceManager().getStatementAuthority(transaction, statementUuid);
-				boolean signedProof = statementAuthority == null ? false : statementAuthority.isSignedProof();
+				boolean signedProof = provideProof && statementAuthority != null && statementAuthority.isSignedProof();
 				StatementLocal statementLocal = getPersistenceManager().getStatementLocal(transaction, statementUuid);
 				boolean subscribed = statementLocal == null ? false : statementLocal.isSubscribeProof();
 				if (!signedProof && !subscribed)
@@ -340,9 +340,9 @@ public abstract class PeerToPeerNode
 			}
 		}
 
-		private void statementProofResource(UUID statementUuid)
+		private void statementProofResource(UUID statementUuid, boolean provideProof)
 		{
-			StatementProofResource.Metadata metadata = createStatementProofResourceMetadata(statementUuid);
+			StatementProofResource.Metadata metadata = createStatementProofResourceMetadata(statementUuid, provideProof);
 			if (metadata != null)
 				putLocalResource(metadata);
 			else
@@ -353,25 +353,25 @@ public abstract class PeerToPeerNode
 		@Override
 		public void statementAuthoritySignedProved(StatementAuthority statementAuthority)
 		{
-			statementProofResource(statementAuthority.getStatementUuid());
+			statementProofResource(statementAuthority.getStatementUuid(), true);
 		}
 
 		@Override
 		public void statementAuthoritySignedUnproved(StatementAuthority statementAuthority)
 		{
-			statementProofResource(statementAuthority.getStatementUuid());
+			statementProofResource(statementAuthority.getStatementUuid(), false);
 		}
 
 		@Override
 		public void statementLocalSubscribedProof(StatementLocal statementLocal)
 		{
-			statementProofResource(statementLocal.getStatementUuid());
+			statementProofResource(statementLocal.getStatementUuid(), true);
 		}
 
 		@Override
 		public void statementLocalUnsubscribedProof(StatementLocal statementLocal)
 		{
-			statementProofResource(statementLocal.getStatementUuid());
+			statementProofResource(statementLocal.getStatementUuid(), true);
 		}
 
 		@Override
