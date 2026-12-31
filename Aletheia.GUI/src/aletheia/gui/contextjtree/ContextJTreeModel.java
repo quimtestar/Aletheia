@@ -1728,16 +1728,9 @@ public class ContextJTreeModel extends PersistentTreeModel
 		private void rootStructureChange(Transaction transaction)
 		{
 			nodeMap.clear();
-			final TreeModelEvent eStructure = new TreeModelEvent(this, getRootTreeNode().path());
-			SwingUtilities.invokeLater(new Runnable()
-			{
-				@Override
-				public void run()
-				{
-					for (TreeModelListener l : getListeners())
-						persistenceLockTimeoutSwingInvokeLaterTreeStructureChanged(l, eStructure);
-				}
-			});
+			// The root node isn't in the node map, so it keeps its list of children.
+			getRootTreeNode().changeSorterList();
+			SwingUtilities.invokeLater(() -> showNodeStructure(getRootTreeNode()));
 		}
 	}
 
