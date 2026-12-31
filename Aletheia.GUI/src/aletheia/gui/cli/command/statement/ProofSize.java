@@ -72,7 +72,11 @@ public class ProofSize extends TransactionalCommand
 				checkMinParameters(split);
 				Statement statement;
 				if (split.size() > 0)
+				{
 					statement = findStatementSpec(from.getPersistenceManager(), transaction, from.getActiveContext(), split.get(0));
+					if (statement == null)
+						throw new CommandParseException("Invalid statement");
+				}
 				else
 				{
 					statement = from.getActiveContext();

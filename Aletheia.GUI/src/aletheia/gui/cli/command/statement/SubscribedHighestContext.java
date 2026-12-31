@@ -103,6 +103,8 @@ public class SubscribedHighestContext extends TransactionalCommand
 				try
 				{
 					context = (Context) findStatementSpec(from.getPersistenceManager(), transaction, from.getActiveContext(), split.get(0));
+					if (context == null)
+						throw new CommandParseException("Invalid statement");
 				}
 				catch (ClassCastException e)
 				{

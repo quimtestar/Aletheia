@@ -76,6 +76,8 @@ public class HighestContext extends TransactionalCommand
 		{
 			checkMinParameters(split);
 			Statement statement = findStatementSpec(from.getPersistenceManager(), transaction, from.getActiveContext(), split.get(0));
+			if (statement == null)
+				throw new CommandParseException("Invalid statement");
 			return new HighestContext(from, transaction, statement);
 		}
 

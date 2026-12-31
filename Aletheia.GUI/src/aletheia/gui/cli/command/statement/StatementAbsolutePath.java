@@ -67,6 +67,8 @@ public class StatementAbsolutePath extends TransactionalCommand
 			}
 			else
 				statement = from.getActiveContext();
+			if (statement == null)
+				throw new CommandParseException("No active context.");
 			return new StatementAbsolutePath(from, transaction, statement);
 		}
 

@@ -74,6 +74,8 @@ public class IdentifyStatement extends TransactionalCommand
 			try
 			{
 				Statement statement = findStatementSpec(from.getPersistenceManager(), transaction, from.getActiveContext(), split.get(0));
+				if (statement == null)
+					throw new CommandParseException("Invalid statement");
 				Identifier identifier = null;
 				if (split.size() > 1)
 					identifier = Identifier.parse(split.get(1));

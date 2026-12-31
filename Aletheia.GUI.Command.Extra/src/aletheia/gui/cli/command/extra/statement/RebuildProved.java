@@ -61,9 +61,17 @@ public class RebuildProved extends TransactionalCommand
 			checkMinParameters(split);
 			Statement statement;
 			if (split.size() <= 0)
+			{
 				statement = from.getActiveContext();
+				if (statement == null)
+					throw new CommandParseException("No active context.");
+			}
 			else
+			{
 				statement = findStatementSpec(from.getPersistenceManager(), transaction, from.getActiveContext(), split.get(0));
+				if (statement == null)
+					throw new CommandParseException("Invalid statement");
+			}
 			return new RebuildProved(from, transaction, statement);
 		}
 
