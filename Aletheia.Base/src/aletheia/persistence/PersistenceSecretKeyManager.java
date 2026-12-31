@@ -118,7 +118,7 @@ public class PersistenceSecretKeyManager
 
 	private final PersistenceSecretKeySingletonStateListener persistenceSecretKeySingletonStateListener;
 
-	private SecretKey secretKey;
+	private volatile SecretKey secretKey;
 
 	public PersistenceSecretKeyManager(PersistenceManager persistenceManager)
 	{
@@ -153,7 +153,12 @@ public class PersistenceSecretKeyManager
 		listeners.remove(l);
 	}
 
-	public synchronized SecretKey getSecretKey()
+	/**
+	 * Not synchronized: it's called inside transactions that might be holding a
+	 * lock on the database that another thread, inside a synchronized method of
+	 * this class, is waiting for.
+	 */
+	public SecretKey getSecretKey()
 	{
 		return secretKey;
 	}
@@ -358,7 +363,8 @@ public class PersistenceSecretKeyManager
 
 	/**
 	 * Checks that the private keys can be stored encrypted: if there is a
-	 * passphrase defined, it must have been entered.
+	 * passphrase defined, it must have been entered. The passphrase can't be
+	 * changed by another thread until the transaction is closed.
 	 *
 	 * @param transaction
 	 *            The transaction.
@@ -367,12 +373,17 @@ public class PersistenceSecretKeyManager
 	 */
 	public void checkPassphraseEntered(Transaction transaction) throws KeyNotSetPersistenceSecretKeyException
 	{
-		if (getSecretKey() == null && persistenceManager.getPersistenceSecretKeySingleton(transaction) != null)
+		// The lock keeps the passphrase from being changed until the transaction ends;
+		// otherwise a new private key could be stored encrypted with the old one.
+		PersistenceSecretKeySingleton persistenceSecretKeySingleton = PersistenceSecretKeySingleton.lock(persistenceManager, transaction);
+		if (persistenceSecretKeySingleton != null && getSecretKey() == null)
 			throw new KeyNotSetPersistenceSecretKeyException();
 	}
 
 	public synchronized void changePassphrase(char[] passphrase) throws PersistenceSecretKeyException
 	{
+		SecretKey oldSecretKey = getSecretKey();
+		boolean committed = false;
 		Transaction transaction = persistenceManager.beginTransaction();
 		try
 		{
@@ -397,17 +408,24 @@ public class PersistenceSecretKeyManager
 			}
 			for (PrivateSignatory privateSignatory : persistenceManager.privateSignatories(transaction).values())
 				privateSignatory.encrypt(transaction, newSecretKey);
-			transaction.commit();
+			// Before the commit: until then nobody else can read the private
+			// signatories, and after it they need this key.
 			setSecretKey(newSecretKey);
+			transaction.commit();
+			committed = true;
 		}
 		finally
 		{
+			if (!committed && getSecretKey() != oldSecretKey)
+				setSecretKey(oldSecretKey);
 			transaction.abort();
 		}
 	}
 
 	public synchronized void deletePassphrase() throws PersistenceSecretKeyException
 	{
+		SecretKey oldSecretKey = getSecretKey();
+		boolean committed = false;
 		Transaction transaction = persistenceManager.beginTransaction();
 		try
 		{
@@ -420,11 +438,16 @@ public class PersistenceSecretKeyManager
 			}
 			for (PrivateSignatory privateSignatory : persistenceManager.privateSignatories(transaction).values())
 				privateSignatory.decrypt(transaction);
-			transaction.commit();
+			// Before the commit: until then nobody else can read the private
+			// signatories, and after it they need this key.
 			setSecretKey(null);
+			transaction.commit();
+			committed = true;
 		}
 		finally
 		{
+			if (!committed && getSecretKey() != oldSecretKey)
+				setSecretKey(oldSecretKey);
 			transaction.abort();
 		}
 	}
