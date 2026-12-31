@@ -243,21 +243,35 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 		return (AletheiaJMenuBar) super.getJMenuBar();
 	}
 
+	private interface ShutdownStep
+	{
+		public void run() throws Exception;
+	}
+
 	private void shutdown()
+	{
+		if (peerToPeerNode != null)
+			shutdownStep(() -> peerToPeerNode.shutdown(true));
+		if (personsDialog != null)
+			shutdownStep(() -> personsDialog.close());
+		shutdownStep(() -> aletheiaContentPane.close());
+		shutdownStep(() -> extraFramesClose());
+		if (persistenceManager != null)
+		{
+			shutdownStep(() -> persistenceManager.close());
+			persistenceManager = null;
+		}
+	}
+
+	/**
+	 * If a step fails, the following ones must be done anyway; specially, closing
+	 * the persistence manager.
+	 */
+	private void shutdownStep(ShutdownStep step)
 	{
 		try
 		{
-			if (peerToPeerNode != null)
-				peerToPeerNode.shutdown(true);
-			if (personsDialog != null)
-				personsDialog.close();
-			aletheiaContentPane.close();
-			extraFramesClose();
-			if (persistenceManager != null)
-			{
-				persistenceManager.close();
-				persistenceManager = null;
-			}
+			step.run();
 		}
 		catch (Exception ex)
 		{
