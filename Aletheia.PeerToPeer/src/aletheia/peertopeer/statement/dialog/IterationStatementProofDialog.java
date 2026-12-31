@@ -295,7 +295,7 @@ public class IterationStatementProofDialog extends StatementProofDialog
 			if (ctx != null)
 			{
 				StatementAuthority ctxAuth = ctx.getAuthority(getTransaction());
-				DelegateTreeRootNode delegateTreeRootNode = ctxAuth.getDelegateTreeRootNode(getTransaction());
+				DelegateTreeRootNode delegateTreeRootNode = ctxAuth == null ? null : ctxAuth.getDelegateTreeRootNode(getTransaction());
 				if (delegateTreeRootNode != null)
 				{
 					if (delegateTreeRootNode.isSigned())

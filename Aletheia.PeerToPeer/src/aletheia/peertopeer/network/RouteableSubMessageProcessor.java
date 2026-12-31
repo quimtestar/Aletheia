@@ -376,7 +376,10 @@ public class RouteableSubMessageProcessor
 	{
 		Resource resource = locateResourceRouteableSubMessage.getResource();
 		ResourceTreeNode resourceTreeNode = resourceTreeNodeSet.getResourceTreeNode(resource);
-		if (resourceTreeNode == null)
+		Resource.Metadata localMetadata = resourceTreeNode == null ? null : resourceTreeNode.getLocalResourceMetadata();
+		// Both might be null even if there is a node, when the local resource has just been removed by another thread.
+		ResourceTreeNodeSet.Location closestLocation = resourceTreeNode == null ? null : resourceTreeNode.getClosestLocation();
+		if (localMetadata == null && closestLocation == null)
 		{
 			NetworkPhase toNetworkPhase = localRouterSet.pathStep(resource.getUuid());
 			if (toNetworkPhase != null)
@@ -404,10 +407,8 @@ public class RouteableSubMessageProcessor
 		}
 		else
 		{
-			Resource.Metadata localMetadata = resourceTreeNode.getLocalResourceMetadata();
 			if (localMetadata == null)
 			{
-				ResourceTreeNodeSet.Location closestLocation = resourceTreeNode.getClosestLocation();
 				FoundLocateResourceResponseRouteableSubMessage foundLocateResourceResponseRouteableSubMessage = new FoundLocateResourceResponseRouteableSubMessage(
 						getNodeUuid(), peerToPeerNode.sequence(), locateResourceRouteableSubMessage.getOrigin(),
 						locateResourceRouteableSubMessage.getSequence(), closestLocation.getResourceMetadata(), closestLocation.getNodeAddress().getUuid());

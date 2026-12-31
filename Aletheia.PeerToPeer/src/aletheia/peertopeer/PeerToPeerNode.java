@@ -2539,9 +2539,9 @@ public abstract class PeerToPeerNode
 		{
 			StatementProofResource.Metadata nextMetadata = (StatementProofResource.Metadata) metadata;
 			StatementProofResource.Metadata localMetadata = (StatementProofResource.Metadata) getLocalResourceMetadata(metadata.getResource());
-			if (localMetadata.isSignedProof() && !nextMetadata.isSignedProof() && nextMetadata.isSubscribed())
+			if (localMetadata != null && localMetadata.isSignedProof() && !nextMetadata.isSignedProof() && nextMetadata.isSubscribed())
 				statementMalePeerToPeerConnectionManager.obtainConnection(metadata.getResource(), nodeAddress);
-			else if (!localMetadata.isSignedProof() && localMetadata.isSubscribed() && nextMetadata.isSignedProof())
+			else if (localMetadata != null && !localMetadata.isSignedProof() && localMetadata.isSubscribed() && nextMetadata.isSignedProof())
 				statementMalePeerToPeerConnectionManager.obtainConnection(metadata.getResource(), nodeAddress);
 			else
 				statementMalePeerToPeerConnectionManager.unregisterResource(metadata.getResource());
@@ -2550,7 +2550,7 @@ public abstract class PeerToPeerNode
 		{
 			RootContextSignatureResource.Metadata nextMetadata = (RootContextSignatureResource.Metadata) metadata;
 			RootContextSignatureResource.Metadata localMetadata = (RootContextSignatureResource.Metadata) getLocalResourceMetadata(metadata.getResource());
-			if (!localMetadata.isProvided() && localMetadata.isSubscribed() && nextMetadata.isProvided())
+			if (localMetadata != null && !localMetadata.isProvided() && localMetadata.isSubscribed() && nextMetadata.isProvided())
 			{
 				try
 				{
@@ -2561,7 +2561,7 @@ public abstract class PeerToPeerNode
 					logger.error(e.getMessage(), e);
 				}
 			}
-			else if (!nextMetadata.isProvided() && nextMetadata.isSubscribed() && localMetadata.isProvided())
+			else if (localMetadata != null && localMetadata.isProvided() && !nextMetadata.isProvided() && nextMetadata.isSubscribed())
 			{
 				try
 				{
