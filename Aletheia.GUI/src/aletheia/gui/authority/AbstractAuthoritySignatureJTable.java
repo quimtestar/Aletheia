@@ -629,7 +629,7 @@ public abstract class AbstractAuthoritySignatureJTable extends JTable
 		}
 		catch (PersistenceLockTimeoutException e)
 		{
-			authorityJPanel.clear();
+			authorityJPanel.reloadLater();
 			return new Dimension(1, 1);
 		}
 	}

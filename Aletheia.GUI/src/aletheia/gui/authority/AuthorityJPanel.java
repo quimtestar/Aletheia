@@ -28,6 +28,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 import aletheia.gui.app.MainAletheiaJFrame;
 import aletheia.gui.common.FocusBorderManager;
@@ -53,6 +54,7 @@ public class AuthorityJPanel extends JPanel
 	private static final long serialVersionUID = 7732434741412425374L;
 
 	private final static int transactionTimeOut = 100;
+	private final static int retryDelay = 500;
 
 	private final static String emptyComponentName = "empty";
 	private final static String contentComponentName = "content";
@@ -184,6 +186,7 @@ public class AuthorityJPanel extends JPanel
 	private PersistentJTreeLayerUI<DelegateTreeJTree> delegateTreeJTreeLayerUI;
 	private FocusBorderManager delegateTreeFocusBorderManager;
 	private String showing;
+	private Timer retryTimer;
 
 	public AuthorityJPanel(ContextJTreeJPanel contextJTreeJPanel)
 	{
@@ -250,8 +253,37 @@ public class AuthorityJPanel extends JPanel
 		return getPersistenceManager().beginTransaction(transactionTimeOut);
 	}
 
+	private synchronized void cancelRetry()
+	{
+		if (retryTimer != null)
+		{
+			retryTimer.stop();
+			retryTimer = null;
+		}
+	}
+
+	private synchronized void retryLater(Runnable runnable)
+	{
+		cancelRetry();
+		retryTimer = new Timer(retryDelay, e -> runnable.run());
+		retryTimer.setRepeats(false);
+		retryTimer.start();
+	}
+
+	/**
+	 * Builds the panel again after a while, when a component couldn't read its data
+	 * because the database was busy.
+	 */
+	protected synchronized void reloadLater()
+	{
+		Statement statement = this.statement;
+		if (statement != null)
+			retryLater(() -> setStatement(statement));
+	}
+
 	private void setStatement(Statement statement)
 	{
+		cancelRetry();
 		Transaction transaction = beginTransaction();
 		try
 		{
@@ -259,6 +291,11 @@ public class AuthorityJPanel extends JPanel
 		}
 		catch (PersistenceLockTimeoutException e)
 		{
+			// The database is busy. Don't leave the data of another statement on
+			// the panel and try it again later.
+			if (!statement.equals(this.statement))
+				setStatementAuthority(null, null);
+			retryLater(() -> setStatement(statement));
 		}
 		finally
 		{
@@ -274,6 +311,7 @@ public class AuthorityJPanel extends JPanel
 
 	private void setGroupSorter(GroupSorter<? extends Statement> sorter)
 	{
+		cancelRetry();
 		Transaction transaction = beginTransaction();
 		try
 		{
@@ -281,6 +319,8 @@ public class AuthorityJPanel extends JPanel
 		}
 		catch (PersistenceLockTimeoutException e)
 		{
+			setStatementAuthority(null, null);
+			retryLater(() -> setGroupSorter(sorter));
 		}
 		finally
 		{
@@ -299,6 +339,7 @@ public class AuthorityJPanel extends JPanel
 
 	public void clear()
 	{
+		cancelRetry();
 		setStatementAuthority(null, null);
 	}
 
@@ -404,6 +445,9 @@ public class AuthorityJPanel extends JPanel
 				authoritySignatureJTable = new RootContextAuthoritySignatureJTable(this, (RootContext) statement, statementAuthority);
 			else
 				authoritySignatureJTable = new AuthoritySignatureJTable(this, statement, statementAuthority);
+			// Loads the signatures now. If the database is busy it must fail here and
+			// not when the table is being laid out.
+			authoritySignatureJTable.getRowCount();
 			authoritySignatureJTableLayerUI = new PersistentJTreeLayerUI<>(getAletheiaJFrame(), authoritySignatureJTable);
 			authoritySignatureTableJScrollPane.setViewportView(authoritySignatureJTableLayerUI.getJLayer());
 			authoritySignatureTableFocusBorderManager = new FocusBorderManager(authoritySignatureTableJScrollPane, authoritySignatureJTable);
