@@ -604,21 +604,23 @@ public class PreferencesDialog extends JDialog
 			AsynchronousInvoker.instance.invoke(() -> {
 				try
 				{
+					// Check everything before saving anything.
+					PeerToPeerNodeGender peerToPeerNodeGender = ((PeerToPeerNodeGenderItem) p2pNodeGenderComboBox.getSelectedItem()).gender;
+					AddressComboBoxItem addressComboBoxItem = (AddressComboBoxItem) p2pExternalAddressComboBox.getSelectedItem();
+					if (peerToPeerNodeGender == PeerToPeerNodeGender.FEMALE && addressComboBoxItem == null)
+						throw new Exception("Must select a P2P external address");
+					String p2pSurrogateAddress = p2pSurrogateAddressTextField.getText().trim();
+					if (peerToPeerNodeGender == PeerToPeerNodeGender.MALE && p2pSurrogateAddress.isEmpty())
+						throw new Exception("Must select a P2P surrogate address");
+
 					preferences.setPersistenceClass((PersistenceClass) persistenceClassComboBox.getSelectedItem());
 					for (PersistencePreferencesJPanel persistencePreferencesJPanel : persistencePreferencesJPanels.values())
 						persistencePreferencesJPanel.okAction();
-					PeerToPeerNodeGender peerToPeerNodeGender = ((PeerToPeerNodeGenderItem) p2pNodeGenderComboBox.getSelectedItem()).gender;
 					preferences.peerToPeerNode().setP2pGender(peerToPeerNodeGender);
-					AddressComboBoxItem addressComboBoxItem = (AddressComboBoxItem) p2pExternalAddressComboBox.getSelectedItem();
 					preferences.peerToPeerNode().femalePeerToPeerNode()
 							.setP2pExternalAddress(addressComboBoxItem != null ? addressComboBoxItem.getAddress() : null);
-					if (peerToPeerNodeGender == PeerToPeerNodeGender.FEMALE && addressComboBoxItem == null)
-						throw new Exception("Must select a P2P external address");
 					preferences.peerToPeerNode().femalePeerToPeerNode().setP2pExternalPort((int) p2pExternalPortSpinner.getValue());
-					String p2pSurrogateAddress = p2pSurrogateAddressTextField.getText().trim();
 					preferences.peerToPeerNode().malePeerToPeerNode().setP2pSurrogateAddress(p2pSurrogateAddress);
-					if (peerToPeerNodeGender == PeerToPeerNodeGender.MALE && p2pSurrogateAddress.isEmpty())
-						throw new Exception("Must select a P2P surrogate address");
 					preferences.peerToPeerNode().malePeerToPeerNode().setP2pSurrogatePort((int) p2pSurrogatePortSpinner.getValue());
 					AletheiaLookAndFeel.Theme theme = (AletheiaLookAndFeel.Theme) themeComboBox.getSelectedItem();
 					aletheiaJFrame.changeLookAndFeelTheme(theme);
