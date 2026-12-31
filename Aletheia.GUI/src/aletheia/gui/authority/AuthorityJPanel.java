@@ -27,6 +27,7 @@ import java.util.stream.Stream;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
+import javax.swing.SwingUtilities;
 
 import aletheia.gui.app.MainAletheiaJFrame;
 import aletheia.gui.common.FocusBorderManager;
@@ -65,18 +66,22 @@ public class AuthorityJPanel extends JPanel
 		{
 
 			private final Statement statement;
-			private final StatementAuthority statementAuthority;
 
-			private SetStatementAuthorityTransactionHook(Statement statement, StatementAuthority statementAuthority)
+			private SetStatementAuthorityTransactionHook(Statement statement)
 			{
 				this.statement = statement;
-				this.statementAuthority = statementAuthority;
 			}
 
 			@Override
 			public void run(Transaction closedTransaction)
 			{
-				setStatementAuthority(statement, statementAuthority);
+				// This is called in the thread that commits the transaction, and the
+				// components must be changed in the event dispatch thread. The user might
+				// have selected another statement in the meantime.
+				SwingUtilities.invokeLater(() -> {
+					if (statement != null && statement.equals(AuthorityJPanel.this.statement))
+						setStatement(statement);
+				});
 			}
 
 		}
@@ -105,49 +110,49 @@ public class AuthorityJPanel extends JPanel
 		@Override
 		public void statementAuthorityCreated(Transaction transaction, Statement statement, StatementAuthority statementAuthority)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void statementAuthorityDeleted(Transaction transaction, Statement statement, StatementAuthority statementAuthority)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, null));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void validSignatureStateChanged(Transaction transaction, StatementAuthority statementAuthority, boolean validSignature)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void signedDependenciesStateChanged(Transaction transaction, StatementAuthority statementAuthority, boolean signedDependencies)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void signedProofStateChanged(Transaction transaction, StatementAuthority statementAuthority, boolean signedProof)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void signatureAdded(Transaction transaction, StatementAuthority statementAuthority, StatementAuthoritySignature statementAuthoritySignature)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void signatureDeleted(Transaction transaction, StatementAuthority statementAuthority, StatementAuthoritySignature statementAuthoritySignature)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
 		public void delegateTreeChanged(Transaction transaction, StatementAuthority statementAuthority)
 		{
-			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement, statementAuthority));
+			transaction.runWhenCommit(new SetStatementAuthorityTransactionHook(statement));
 		}
 
 		@Override
