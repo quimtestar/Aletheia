@@ -631,13 +631,10 @@ public class PreferencesDialog extends JDialog
 					preferences.appearance().setCompactationThreshold(compactationThresholdSlider.getValue());
 
 					boolean ret = aletheiaJFrame.updateContentPane(false);
+					if (oldFontSize != fontSize)
+						aletheiaJFrame.updateFontSize();
 					if (ret)
 						ret = aletheiaJFrame.updateServerStatus(false);
-					if (ret)
-					{
-						if (oldFontSize != fontSize)
-							aletheiaJFrame.updateFontSize();
-					}
 					if (ret)
 						dispose();
 				}
