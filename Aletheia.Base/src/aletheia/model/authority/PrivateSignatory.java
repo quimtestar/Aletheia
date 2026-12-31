@@ -76,8 +76,7 @@ public abstract class PrivateSignatory extends Signatory
 	public static PrivateSignatory create(PersistenceManager persistenceManager, Transaction transaction, UUID uuid, String signatureAlgorithm,
 			PublicKey publicKey, PrivateKey privateKey) throws KeysDontMatchException, PersistenceSecretKeyException
 	{
-		persistenceManager.getSecretKeyManager().checkPassphraseEntered(transaction);
-		SecretKey secretKey = persistenceManager.getSecretKeyManager().getSecretKey();
+		SecretKey secretKey = persistenceManager.getSecretKeyManager().checkPassphraseEntered(transaction);
 		PrivateSignatory privateSignatory;
 		if (secretKey == null)
 			privateSignatory = new PlainPrivateSignatory(persistenceManager, uuid, publicKey, signatureAlgorithm, privateKey);

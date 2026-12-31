@@ -368,16 +368,23 @@ public class PersistenceSecretKeyManager
 	 *
 	 * @param transaction
 	 *            The transaction.
+	 * @return The key to encrypt the private keys with, or null if there is no
+	 *         passphrase defined.
 	 * @throws KeyNotSetPersistenceSecretKeyException
 	 *             There is a passphrase defined but it has not been entered.
 	 */
-	public void checkPassphraseEntered(Transaction transaction) throws KeyNotSetPersistenceSecretKeyException
+	public SecretKey checkPassphraseEntered(Transaction transaction) throws KeyNotSetPersistenceSecretKeyException
 	{
 		// The lock keeps the passphrase from being changed until the transaction ends;
 		// otherwise a new private key could be stored encrypted with the old one.
 		PersistenceSecretKeySingleton persistenceSecretKeySingleton = PersistenceSecretKeySingleton.lock(persistenceManager, transaction);
-		if (persistenceSecretKeySingleton != null && getSecretKey() == null)
+		if (persistenceSecretKeySingleton == null)
+			return null;
+		// Read only once, since it might be cleared at any moment.
+		SecretKey secretKey = getSecretKey();
+		if (secretKey == null)
 			throw new KeyNotSetPersistenceSecretKeyException();
+		return secretKey;
 	}
 
 	public synchronized void changePassphrase(char[] passphrase) throws PersistenceSecretKeyException
