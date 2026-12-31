@@ -27,6 +27,7 @@ import java.util.Properties;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 
@@ -99,8 +100,10 @@ public class DesktopAletheiaGUI extends AletheiaGUI
 				}
 				try (ShutdownHook shutdownHook = new ShutdownHook())
 				{
-					aletheiaJFrame.pack();
-					aletheiaJFrame.setVisible(true);
+					SwingUtilities.invokeAndWait(() -> {
+						aletheiaJFrame.pack();
+						aletheiaJFrame.setVisible(true);
+					});
 					DesktopAletheiaJFrame.ExitState state = aletheiaJFrame.waitForClose();
 					aletheiaJFrame.dispose();
 					switch (state)

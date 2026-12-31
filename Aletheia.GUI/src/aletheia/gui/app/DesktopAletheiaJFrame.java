@@ -25,6 +25,7 @@ import java.awt.Window;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Collection;
@@ -32,6 +33,7 @@ import java.util.Collections;
 import java.util.HashSet;
 
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 import org.apache.logging.log4j.Logger;
@@ -406,10 +408,29 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 
 	}
 
+	/**
+	 * Must be done in the event dispatch thread: meanwhile, that thread might be
+	 * writing to the command line and we could end in a deadlock.
+	 */
 	private void refreshContentPane()
 	{
-		setContentPane(aletheiaContentPane);
-		pack();
+		Runnable runnable = () -> {
+			setContentPane(aletheiaContentPane);
+			pack();
+		};
+		if (SwingUtilities.isEventDispatchThread())
+			runnable.run();
+		else
+		{
+			try
+			{
+				SwingUtilities.invokeAndWait(runnable);
+			}
+			catch (InterruptedException | InvocationTargetException e)
+			{
+				throw new RuntimeException(e);
+			}
+		}
 	}
 
 	public boolean updateContentPane(boolean init)
