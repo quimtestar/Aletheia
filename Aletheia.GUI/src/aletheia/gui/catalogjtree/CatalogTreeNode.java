@@ -102,7 +102,7 @@ public abstract class CatalogTreeNode implements TreeNode
 		return catalog;
 	}
 
-	private ChildrenData getChildren()
+	private synchronized ChildrenData getChildren()
 	{
 		ModifiableChildrenData children = null;
 		if (refChildren != null)
@@ -131,7 +131,7 @@ public abstract class CatalogTreeNode implements TreeNode
 		return children;
 	}
 
-	public boolean childrenLoaded()
+	public synchronized boolean childrenLoaded()
 	{
 		return refChildren != null && refChildren.get() != null;
 	}
@@ -235,7 +235,7 @@ public abstract class CatalogTreeNode implements TreeNode
 
 	protected abstract CatalogJTreeNodeRenderer buildRenderer(CatalogJTree catalogJTree);
 
-	public void rebuildChildren()
+	public synchronized void rebuildChildren()
 	{
 		refChildren = null;
 	}

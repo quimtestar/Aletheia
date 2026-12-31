@@ -614,16 +614,17 @@ public class CatalogTreeModel extends PersistentTreeModel
 		{
 			if (!isInCatalog(statement, transaction))
 				return;
-			CatalogTreeNode node = searchChangedNode(identifier.getNamespace(), transaction);
+			final CatalogTreeNode node = searchChangedNode(identifier.getNamespace(), transaction);
 			if (node != null)
 			{
-				node.rebuildChildren();
 				final TreeModelEvent ev = new TreeModelEvent(this, node.path().getParentPath());
 				SwingUtilities.invokeLater(new Runnable()
 				{
 					@Override
 					public void run()
 					{
+						// The children mustn't change until the tree is notified.
+						node.rebuildChildren();
 						synchronized (getListeners())
 						{
 							for (TreeModelListener listener : getListeners())
