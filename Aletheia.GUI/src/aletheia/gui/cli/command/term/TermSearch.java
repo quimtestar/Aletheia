@@ -106,6 +106,8 @@ public class TermSearch extends TransactionalCommand
 			}
 			else
 			{
+				if (from.getActiveContext() == null)
+					throw new CommandParseException(new NotActiveContextException());
 				term = from.getActiveContext().getConsequent();
 				sub = parseTerm(from.getActiveContext(), transaction, split.get(0));
 			}

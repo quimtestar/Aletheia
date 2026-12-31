@@ -382,6 +382,11 @@ public abstract class AbstractCommandFactory<C extends Command, E>
 			else if (split.size() > 3)
 			{
 				Statement ctxSt = findStatementSpec(persistenceManager, transaction, activeContext, split.get(1));
+				if (ctxSt == null)
+					throw new CommandParseException("Invalid context");
+				StatementAuthority ctxAuthority = ctxSt.getAuthority(transaction);
+				if (ctxAuthority == null)
+					throw new CommandParseException("Context not authored");
 				Namespace prefix;
 				try
 				{
@@ -392,7 +397,7 @@ public abstract class AbstractCommandFactory<C extends Command, E>
 					throw new CommandParseException(e1);
 				}
 				Person delegate = specToPerson(persistenceManager, transaction, split.get(3));
-				DelegateAuthorizer da = ctxSt.getAuthority(transaction).getDelegateAuthorizer(transaction, prefix, delegate);
+				DelegateAuthorizer da = ctxAuthority.getDelegateAuthorizer(transaction, prefix, delegate);
 				if (da == null)
 					throw new CommandParseException("Bad context/prefix/delegate");
 				Signatory authorizer = da.getAuthorizer(transaction);
@@ -404,7 +409,7 @@ public abstract class AbstractCommandFactory<C extends Command, E>
 				signatures.add(signature);
 			}
 			else
-				throw new MissingParametersException(3, split.size());
+				throw new MissingParametersException(4, split.size());
 		}
 		return signatures;
 	}

@@ -61,7 +61,7 @@ public class ConsoleFile extends Command
 			switch (split.get(0))
 			{
 			case "on":
-				if (split.size() < 1)
+				if (split.size() < 2)
 					throw new CommandParseException("Must specify file path");
 				return new ConsoleFile(from, new File(split.get(1)));
 			case "off":
