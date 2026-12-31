@@ -1755,6 +1755,27 @@ public class ContextJTreeModel extends PersistentTreeModel
 		}
 	}
 
+	/**
+	 * The tree might keep a node that has been replaced in the node map by another
+	 * one for the same sorter. The changes are only notified to the latter.
+	 */
+	ContextJTreeNode currentNode(ContextJTreeNode node)
+	{
+		if (node instanceof SorterContextJTreeNode)
+		{
+			ContextJTreeNode current = nodeMap.cached(((SorterContextJTreeNode) node).getNodeMapSorter());
+			if (current != null)
+				return current;
+		}
+		else if (node instanceof ConsequentContextJTreeNode)
+		{
+			ContextJTreeNode parent = currentNode(node.getParent());
+			if (parent instanceof ContextSorterContextJTreeNode)
+				return ((ContextSorterContextJTreeNode) parent).getConsequentNode();
+		}
+		return node;
+	}
+
 	private void nodeChangedNoDep(ContextJTreeNode node)
 	{
 		node.cleanRenderer();

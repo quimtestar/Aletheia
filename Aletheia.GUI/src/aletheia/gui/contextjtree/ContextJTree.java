@@ -125,7 +125,7 @@ public class ContextJTree extends PersistentJTree
 				{
 					synchronized (getTreeLock())
 					{
-						return node.renderer(ContextJTree.this);
+						return getModel().currentNode(node).renderer(ContextJTree.this);
 					}
 				}
 				catch (PersistenceLockTimeoutException e)
