@@ -61,6 +61,7 @@ import aletheia.model.term.UnprojectedCastTypeTerm;
 import aletheia.model.term.VariableTerm;
 import aletheia.persistence.PersistenceManager;
 import aletheia.persistence.Transaction;
+import aletheia.persistence.exceptions.PersistenceLockTimeoutException;
 import aletheia.utilities.collections.CombinedMap;
 
 public abstract class AbstractPersistentRenderer extends AbstractRenderer
@@ -151,7 +152,17 @@ public abstract class AbstractPersistentRenderer extends AbstractRenderer
 			public void hierarchyChanged(HierarchyEvent e)
 			{
 				if ((e.getChangeFlags() & HierarchyEvent.DISPLAYABILITY_CHANGED) != 0 && isDisplayable())
-					setForeground(labelDefaultColor());
+				{
+					try
+					{
+						setForeground(labelDefaultColor());
+					}
+					catch (PersistenceLockTimeoutException ex)
+					{
+						// Keep the color that it had. This is called while the component is
+						// being painted or measured, and that mustn't be interrupted.
+					}
+				}
 			}
 		}
 

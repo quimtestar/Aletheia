@@ -37,6 +37,7 @@ import javax.swing.AbstractCellEditor;
 import javax.swing.JComponent;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.TransferHandler;
 import javax.swing.event.TreeExpansionEvent;
 import javax.swing.event.TreeExpansionListener;
@@ -100,6 +101,7 @@ public class ContextJTree extends PersistentJTree
 {
 	private static final long serialVersionUID = -3960303519547692814L;
 	private static final Logger logger = LoggerManager.instance.logger();
+	private static final int expandRetryDelay = 250;
 
 	private abstract class CellComponentManager
 	{
@@ -746,6 +748,42 @@ public class ContextJTree extends PersistentJTree
 			startEditingAtPath(path);
 		else
 			getSelectionModel().setSelectionPath(path);
+	}
+
+	/**
+	 * JTree marks a path as expanded before reading its children, so if they
+	 * couldn't be read because of a lock timeout the tree would be left half
+	 * expanded. Read them before, and try again later if it isn't possible.
+	 */
+	@Override
+	protected void setExpandedState(TreePath path, boolean state)
+	{
+		if (state && !readChildren(path))
+		{
+			Timer timer = new Timer(expandRetryDelay, e -> {
+				if (getPersistenceManager().isOpen())
+					expandPath(path);
+			});
+			timer.setRepeats(false);
+			timer.start();
+			return;
+		}
+		super.setExpandedState(path, state);
+	}
+
+	private boolean readChildren(TreePath path)
+	{
+		try
+		{
+			for (TreePath p = path; p != null; p = p.getParentPath())
+				getModel().getChildCount(p.getLastPathComponent());
+			return true;
+		}
+		catch (PersistenceLockTimeoutException e)
+		{
+			logger.trace("Couldn't read the children of: " + path.getLastPathComponent(), e);
+			return false;
+		}
 	}
 
 	public void expandStatement(Statement statement)
