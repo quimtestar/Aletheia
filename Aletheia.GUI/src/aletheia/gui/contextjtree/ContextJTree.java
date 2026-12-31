@@ -27,7 +27,9 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.Stack;
 
@@ -671,6 +673,9 @@ public class ContextJTree extends PersistentJTree
 		Transaction transaction = getModel().beginTransaction();
 		try
 		{
+			// All the old identifiers are removed before setting the new ones, because
+			// a new identifier might be the old one of another statement of the group.
+			Map<Statement, Identifier> newIds = new LinkedHashMap<>();
 			for (Statement statement : new BufferedList<>(sorter.sortedStatements(transaction)))
 			{
 				Identifier id = statement.identifier(transaction);
@@ -705,9 +710,11 @@ public class ContextJTree extends PersistentJTree
 					if (id != null)
 						statement.unidentify(transaction);
 					if (newId != null)
-						statement.identify(transaction, newId);
+						newIds.put(statement, newId);
 				}
 			}
+			for (Map.Entry<Statement, Identifier> e : newIds.entrySet())
+				e.getKey().identify(transaction, e.getValue());
 			transaction.commit();
 		}
 		finally
