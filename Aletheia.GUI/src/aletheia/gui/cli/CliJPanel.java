@@ -746,7 +746,8 @@ public class CliJPanel extends JPanel implements CommandSource
 						byte buf[] = new byte[size];
 						dataInput.readFully(buf);
 						String s = new String(buf, 0, size, charSet);
-						printString(s, attributeSet);
+						// Don't wait here for the panel, or the running command might get blocked on the full pipe.
+						SwingUtilities.invokeLater(() -> printString(s, attributeSet));
 					}
 				}
 				catch (EOFException e)
