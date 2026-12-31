@@ -25,6 +25,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -575,6 +576,20 @@ public class ContextJTree extends PersistentJTree
 				}
 			}
 			super.treeNodesInserted(e);
+			forgetExpandedState(e);
+		}
+
+		/**
+		 * The inserted nodes are always shown collapsed, but JTree might remember as
+		 * expanded a previous node with the same path, because it doesn't forget the
+		 * removed nodes when the event doesn't tell which ones they were.
+		 */
+		private void forgetExpandedState(TreeModelEvent e)
+		{
+			List<TreePath> paths = new ArrayList<>();
+			for (Object child : e.getChildren())
+				paths.add(e.getTreePath().pathByAddingChild(child));
+			removeDescendantToggledPaths(Collections.enumeration(paths));
 		}
 
 		@Override
