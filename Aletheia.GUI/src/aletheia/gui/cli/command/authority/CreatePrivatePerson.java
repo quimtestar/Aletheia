@@ -57,8 +57,10 @@ public class CreatePrivatePerson extends TransactionalCommand
 			{
 				throw new Exception("Try again", e);
 			}
-		person.setName(name);
-		person.setEmail(email);
+		if (name != null)
+			person.setName(name);
+		if (email != null)
+			person.setEmail(email);
 		person.sign(getTransaction());
 		person.persistenceUpdate(getTransaction());
 		getOut().println(person.getUuid());
@@ -80,7 +82,7 @@ public class CreatePrivatePerson extends TransactionalCommand
 			checkMinParameters(split);
 			String nick = split.get(0);
 			String name = split.size() > 1 ? split.get(1) : null;
-			String email = split.size() > 1 ? split.get(2) : null;
+			String email = split.size() > 2 ? split.get(2) : null;
 			return new CreatePrivatePerson(from, transaction, nick, name, email);
 		}
 
