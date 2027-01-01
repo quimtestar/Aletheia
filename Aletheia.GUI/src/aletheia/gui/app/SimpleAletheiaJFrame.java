@@ -48,6 +48,7 @@ import aletheia.gui.app.splash.AbstractSplashStartupProgressListener;
 import aletheia.gui.contextjtree.ContextJTree;
 import aletheia.gui.fonts.FontManager;
 import aletheia.gui.icons.IconManager;
+import aletheia.gui.lookandfeel.AletheiaLookAndFeel;
 import aletheia.log4j.LoggerManager;
 import aletheia.model.statement.Context;
 import aletheia.model.statement.Statement;
@@ -80,12 +81,14 @@ public class SimpleAletheiaJFrame extends MainAletheiaJFrame
 		private static final String active_context_uuid = "aletheia.active_context_uuid";
 		private static final String tab_placement = "aletheia.simple.tab_placement";
 		private static final String antialiasing = "aletheia.simple.antialiasing";
+		private static final String theme = "aletheia.simple.theme";
 
 		private static final boolean default_read_only = true;
 		private static final int default_cache_percent = 0;
 		private static final int default_font_size = 16;
 		private static final String default_tab_placement = "left";
 		private static final boolean default_antialiasing = false;
+		private static final AletheiaLookAndFeel.Theme default_theme = AletheiaLookAndFeel.Theme.Light;
 
 		private static final Properties defaults;
 
@@ -97,6 +100,7 @@ public class SimpleAletheiaJFrame extends MainAletheiaJFrame
 			defaults.setProperty(font_size, Integer.toString(default_font_size));
 			defaults.setProperty(tab_placement, default_tab_placement);
 			defaults.setProperty(antialiasing, Boolean.toString(default_antialiasing));
+			defaults.setProperty(theme, default_theme.name());
 		}
 
 		private static String resolveTemplate(String template)
@@ -228,6 +232,19 @@ public class SimpleAletheiaJFrame extends MainAletheiaJFrame
 			return Boolean.parseBoolean(getProperty(antialiasing));
 		}
 
+		public AletheiaLookAndFeel.Theme getTheme()
+		{
+			try
+			{
+				return AletheiaLookAndFeel.Theme.valueOf(getProperty(theme));
+			}
+			catch (IllegalArgumentException e)
+			{
+				logger.warn("Bad theme in properties file. Using '" + default_theme.name() + "'.");
+				return default_theme;
+			}
+		}
+
 	}
 
 	private static final MyProperties properties = new MyProperties();
@@ -236,6 +253,8 @@ public class SimpleAletheiaJFrame extends MainAletheiaJFrame
 	{
 		if (properties.isAntialiasing())
 			System.getProperties().setProperty("awt.useSystemAAFontSettings", "on");
+		// After setting the antialiasing property, since the look and feel reads it when created.
+		AletheiaLookAndFeel.changeTheme(properties.getTheme());
 	}
 
 	private final PersistenceManager persistenceManager;
