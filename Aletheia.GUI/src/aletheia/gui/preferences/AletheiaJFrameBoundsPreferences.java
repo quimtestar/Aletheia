@@ -37,6 +37,8 @@ public class AletheiaJFrameBoundsPreferences extends NodeAletheiaPreferences
 
 	private final static String LOCATION_Y = "location_y";
 
+	private final static String MAXIMIZED = "maximized";
+
 	private final static int defaultPreferredWidth = 800;
 
 	private final static int defaultPreferredHeight = 600;
@@ -44,6 +46,8 @@ public class AletheiaJFrameBoundsPreferences extends NodeAletheiaPreferences
 	private final static int defaultLocationX = 0;
 
 	private final static int defaultLocationY = 0;
+
+	private final static boolean defaultMaximized = false;
 
 	protected AletheiaJFrameBoundsPreferences(AppearanceAletheiaPreferences appearanceAletheiaPreferences)
 	{
@@ -121,6 +125,16 @@ public class AletheiaJFrameBoundsPreferences extends NodeAletheiaPreferences
 	{
 		setLocation(rectangle.getLocation());
 		setPreferredSize(rectangle.getSize());
+	}
+
+	public boolean isMaximized()
+	{
+		return getPreferences().getBoolean(MAXIMIZED, defaultMaximized);
+	}
+
+	public void setMaximized(boolean maximized)
+	{
+		getPreferences().putBoolean(MAXIMIZED, maximized);
 	}
 
 }

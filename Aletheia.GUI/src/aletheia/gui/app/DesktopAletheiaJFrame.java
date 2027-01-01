@@ -19,11 +19,14 @@
  ******************************************************************************/
 package aletheia.gui.app;
 
-import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Rectangle;
 import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
+import java.awt.event.WindowStateListener;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.InetAddress;
@@ -34,6 +37,7 @@ import java.util.HashSet;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.WindowConstants;
 
 import org.apache.logging.log4j.Logger;
@@ -124,11 +128,63 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 
 	}
 
+	/**
+	 * When the window is maximized, the new size might be notified before the new
+	 * state, so we wait a little before looking at them.
+	 */
+	private class NormalBoundsListener extends ComponentAdapter
+	{
+		private static final int delay = 500;
+
+		private final Timer timer;
+
+		public NormalBoundsListener()
+		{
+			this.timer = new Timer(delay, e -> updateNormalBounds());
+			this.timer.setRepeats(false);
+		}
+
+		@Override
+		public void componentResized(ComponentEvent e)
+		{
+			timer.restart();
+		}
+
+		@Override
+		public void componentMoved(ComponentEvent e)
+		{
+			timer.restart();
+		}
+	}
+
+	/**
+	 * If the window is opened maximized, the size that the window manager gives to
+	 * it the first time it's unmaximized is not exactly the one we had set.
+	 */
+	private class FirstUnmaximizeListener implements WindowStateListener
+	{
+		@Override
+		public void windowStateChanged(WindowEvent e)
+		{
+			if (!isMaximized())
+			{
+				removeWindowStateListener(this);
+				setSize(normalBounds.getSize());
+			}
+		}
+	}
+
 	private static final Font menuFont = new Font(Font.SANS_SERIF, Font.BOLD, 14);
 
 	private final GUIAletheiaPreferences preferences;
 	private final MyWindowListener windowListener;
 	private final ExitLock exitLock;
+
+	/**
+	 * The bounds of the window when it's not maximized, as they must be saved to
+	 * the preferences.
+	 */
+	private volatile Rectangle normalBounds;
 
 	private class ExtraJFrame extends AletheiaJFrame
 	{
@@ -206,14 +262,22 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	{
 		super(new FontManager(GUIAletheiaPreferences.instance.appearance().getFontSize()), aletheiaGUI);
 		this.preferences = GUIAletheiaPreferences.instance;
-		this.setPreferredSize(preferences.appearance().aletheiaJFrameBounds().getPreferredSize());
-		this.setLocation(preferences.appearance().aletheiaJFrameBounds().getLocation());
+		// The size is set explicitly instead of packing the window: packing it before it's
+		// visible computes the size with an estimation of the window decorations.
+		this.normalBounds = preferences.appearance().aletheiaJFrameBounds().getBounds();
+		this.setBounds(normalBounds);
+		if (preferences.appearance().aletheiaJFrameBounds().isMaximized())
+		{
+			this.setExtendedState(MAXIMIZED_BOTH);
+			this.addWindowStateListener(new FirstUnmaximizeListener());
+		}
 		this.setTitle(AletheiaConstants.TITLE);
 		this.setIconImages(IconManager.instance.aletheiaIconList);
 		this.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 		this.setJMenuBar(new AletheiaJMenuBar(this));
 		this.windowListener = new MyWindowListener();
 		this.addWindowListener(windowListener);
+		this.addComponentListener(new NormalBoundsListener());
 		this.exitLock = new ExitLock(ExitState.OPENED);
 		this.extraFrames = Collections.synchronizedSet(new HashSet<>());
 		updateContentPane(true);
@@ -280,14 +344,27 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 		}
 	}
 
+	private boolean isMaximized()
+	{
+		return (getExtendedState() & MAXIMIZED_BOTH) == MAXIMIZED_BOTH;
+	}
+
+	private void updateNormalBounds()
+	{
+		if (isShowing() && !isMaximized())
+			normalBounds = getBounds();
+	}
+
 	public void exit(ExitState state)
 	{
 		synchronized (exitLock)
 		{
 			if (!state.equals(exitLock.state))
 			{
-				preferences.appearance().aletheiaJFrameBounds().setPreferredSize(new Dimension(getWidth() + 6, getHeight()));
-				preferences.appearance().aletheiaJFrameBounds().setLocation(getLocation());
+				updateNormalBounds();
+				preferences.appearance().aletheiaJFrameBounds().setBounds(normalBounds);
+				preferences.appearance().aletheiaJFrameBounds().setMaximized(isMaximized());
+				setVisible(false);
 				shutdown();
 				dispose();
 				exitLock.state = state;
@@ -453,7 +530,7 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	{
 		invokeInEventDispatchThread(() -> {
 			setContentPane(aletheiaContentPane);
-			pack();
+			validate();
 		});
 	}
 
@@ -500,10 +577,7 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 				else
 				{
 					if (persistenceManager.getSecretKeyManager().isSecretSet())
-					{
-						pack();
 						setVisible(true);
-					}
 					aletheiaContentPane = new AletheiaJPanel(this, this, persistenceManager);
 					getJMenuBar().updatePersistenceManager();
 				}

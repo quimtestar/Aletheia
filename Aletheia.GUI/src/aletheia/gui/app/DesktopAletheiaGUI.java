@@ -100,10 +100,7 @@ public class DesktopAletheiaGUI extends AletheiaGUI
 				}
 				try (ShutdownHook shutdownHook = new ShutdownHook())
 				{
-					SwingUtilities.invokeAndWait(() -> {
-						aletheiaJFrame.pack();
-						aletheiaJFrame.setVisible(true);
-					});
+					SwingUtilities.invokeAndWait(() -> aletheiaJFrame.setVisible(true));
 					DesktopAletheiaJFrame.ExitState state = aletheiaJFrame.waitForClose();
 					aletheiaJFrame.dispose();
 					switch (state)
