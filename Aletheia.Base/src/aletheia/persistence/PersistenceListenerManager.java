@@ -41,9 +41,9 @@ public class PersistenceListenerManager
 {
 
 	/**
-	 * The collection is thread-safe by itself, so none of the methods locks this
-	 * object: it's usually locked while the listeners are being notified, and
-	 * waiting for it here might end in a deadlock.
+	 * The collection is thread-safe by itself, so none of the methods locks
+	 * this object: it's usually locked while the listeners are being notified,
+	 * and waiting for it here might end in a deadlock.
 	 */
 	public class Listeners<L extends PersistenceListener> implements Iterable<L>
 	{

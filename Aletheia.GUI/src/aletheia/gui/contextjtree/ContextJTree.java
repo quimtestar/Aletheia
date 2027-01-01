@@ -580,9 +580,10 @@ public class ContextJTree extends PersistentJTree
 		}
 
 		/**
-		 * The inserted nodes are always shown collapsed, but JTree might remember as
-		 * expanded a previous node with the same path, because it doesn't forget the
-		 * removed nodes when the event doesn't tell which ones they were.
+		 * The inserted nodes are always shown collapsed, but JTree might
+		 * remember as expanded a previous node with the same path, because it
+		 * doesn't forget the removed nodes when the event doesn't tell which
+		 * ones they were.
 		 */
 		private void forgetExpandedState(TreeModelEvent e)
 		{

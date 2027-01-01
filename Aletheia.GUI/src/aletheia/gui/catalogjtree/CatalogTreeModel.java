@@ -571,9 +571,9 @@ public class CatalogTreeModel extends PersistentTreeModel
 		}
 
 		/**
-		 * The deepest node whose children might have changed when a statement is
-		 * added to or deleted from a namespace. If the namespace has just appeared or
-		 * has become empty, it's one of the nodes above.
+		 * The deepest node whose children might have changed when a statement
+		 * is added to or deleted from a namespace. If the namespace has just
+		 * appeared or has become empty, it's one of the nodes above.
 		 */
 		private CatalogTreeNode searchChangedNode(Namespace namespace, Transaction transaction)
 		{
@@ -593,9 +593,9 @@ public class CatalogTreeModel extends PersistentTreeModel
 		}
 
 		/**
-		 * The catalog shows only the statements of the contexts in the path of its
-		 * context, but the listener is also notified of the ones inside other
-		 * contexts.
+		 * The catalog shows only the statements of the contexts in the path of
+		 * its context, but the listener is also notified of the ones inside
+		 * other contexts.
 		 */
 		private boolean isInCatalog(Statement statement, Transaction transaction)
 		{

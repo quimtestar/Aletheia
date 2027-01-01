@@ -1749,8 +1749,9 @@ public class ContextJTreeModel extends PersistentTreeModel
 	}
 
 	/**
-	 * The tree might keep a node that has been replaced in the node map by another
-	 * one for the same sorter. The changes are only notified to the latter.
+	 * The tree might keep a node that has been replaced in the node map by
+	 * another one for the same sorter. The changes are only notified to the
+	 * latter.
 	 */
 	ContextJTreeNode currentNode(ContextJTreeNode node)
 	{
@@ -1928,8 +1929,8 @@ public class ContextJTreeModel extends PersistentTreeModel
 	}
 
 	/**
-	 * Makes the tree read again the whole structure of a node. Must be called in
-	 * the event dispatch thread.
+	 * Makes the tree read again the whole structure of a node. Must be called
+	 * in the event dispatch thread.
 	 */
 	private void showNodeStructure(GroupSorterContextJTreeNode<? extends Statement> node)
 	{

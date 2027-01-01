@@ -129,8 +129,8 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	}
 
 	/**
-	 * When the window is maximized, the new size might be notified before the new
-	 * state, so we wait a little before looking at them.
+	 * When the window is maximized, the new size might be notified before the
+	 * new state, so we wait a little before looking at them.
 	 */
 	private class NormalBoundsListener extends ComponentAdapter
 	{
@@ -158,8 +158,8 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	}
 
 	/**
-	 * If the window is opened maximized, the size that the window manager gives to
-	 * it the first time it's unmaximized is not exactly the one we had set.
+	 * If the window is opened maximized, the size that the window manager gives
+	 * to it the first time it's unmaximized is not exactly the one we had set.
 	 */
 	private class FirstUnmaximizeListener implements WindowStateListener
 	{
@@ -181,8 +181,8 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	private final ExitLock exitLock;
 
 	/**
-	 * The bounds of the window when it's not maximized, as they must be saved to
-	 * the preferences.
+	 * The bounds of the window when it's not maximized, as they must be saved
+	 * to the preferences.
 	 */
 	private volatile Rectangle normalBounds;
 
@@ -328,8 +328,8 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 	}
 
 	/**
-	 * If a step fails, the following ones must be done anyway; specially, closing
-	 * the persistence manager.
+	 * If a step fails, the following ones must be done anyway; specially,
+	 * closing the persistence manager.
 	 */
 	private void shutdownStep(ShutdownStep step)
 	{
@@ -445,8 +445,8 @@ public class DesktopAletheiaJFrame extends MainAletheiaJFrame
 					created = true;
 					if (!init && new InetSocketAddress(address, port).isUnresolved())
 						JOptionPane.showMessageDialog(this,
-								MiscUtilities.wrapText("Can't resolve the surrogate address " + address + " now. The connection will be retried.", 80), "Warning",
-								JOptionPane.WARNING_MESSAGE);
+								MiscUtilities.wrapText("Can't resolve the surrogate address " + address + " now. The connection will be retried.", 80),
+								"Warning", JOptionPane.WARNING_MESSAGE);
 				}
 				break;
 			}

@@ -299,8 +299,9 @@ public class TermParser extends Parser
 		}
 
 		/**
-		 * Composes a term with a tail and assigns to the parameters of the result
-		 * the identifiers of the corresponding parameters of the original term.
+		 * Composes a term with a tail and assigns to the parameters of the
+		 * result the identifiers of the corresponding parameters of the
+		 * original term.
 		 */
 		protected Term composeKeepingParameterIdentifiers(Globals globals, Term term, Term tail) throws ComposeTypeException
 		{

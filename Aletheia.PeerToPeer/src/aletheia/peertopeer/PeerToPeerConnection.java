@@ -44,7 +44,6 @@ import aletheia.protocol.enumerate.ExportableEnumInfo;
 import aletheia.utilities.aborter.Aborter.AbortException;
 import aletheia.utilities.aborter.ListenableAborter;
 import aletheia.utilities.io.NonBlockingSocketChannelStream;
-
 import jdk.net.ExtendedSocketOptions;
 
 public abstract class PeerToPeerConnection extends Thread
@@ -118,8 +117,9 @@ public abstract class PeerToPeerConnection extends Thread
 	}
 
 	/**
-	 * An idle connection might be broken without any notice (network change, suspended computer...). With this, the
-	 * operating system checks it periodically and closes it when the other side doesn't answer.
+	 * An idle connection might be broken without any notice (network change,
+	 * suspended computer...). With this, the operating system checks it
+	 * periodically and closes it when the other side doesn't answer.
 	 */
 	private static void enableKeepAlive(SocketChannel socketChannel) throws IOException
 	{

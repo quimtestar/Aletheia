@@ -2341,8 +2341,8 @@ public abstract class PeerToPeerNode
 	}
 
 	/**
-	 * @return false if the message can't be received now because the private key
-	 *         of the recipient is locked, so that the sender must keep it.
+	 * @return false if the message can't be received now because the private
+	 *         key of the recipient is locked, so that the sender must keep it.
 	 */
 	public boolean receiveDeferredMessageContent(UUID recipientUuid, Date date, DeferredMessageContent content)
 	{

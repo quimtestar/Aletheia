@@ -181,8 +181,8 @@ public class MyJSplitPane extends JSplitPane
 	 * If this component and its parent container are valid we call to the
 	 * {@link #setDividerLocationOrCollapse(double)} inmediately. If not, we
 	 * save the value and the divider will be located just after the first
-	 * {@link #paint(Graphics)}. Before being painted, a change of the size would
-	 * open the collapsed side again.
+	 * {@link #paint(Graphics)}. Before being painted, a change of the size
+	 * would open the collapsed side again.
 	 */
 	public void setDividerLocationOrCollapseWhenValid(double proportionalLocation)
 	{

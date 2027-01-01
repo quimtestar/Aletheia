@@ -271,8 +271,8 @@ public class AuthorityJPanel extends JPanel
 	}
 
 	/**
-	 * Builds the panel again after a while, when a component couldn't read its data
-	 * because the database was busy.
+	 * Builds the panel again after a while, when a component couldn't read its
+	 * data because the database was busy.
 	 */
 	protected synchronized void reloadLater()
 	{
